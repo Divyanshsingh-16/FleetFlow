@@ -36,7 +36,7 @@ export class TrackingPageComponent implements OnInit, OnDestroy {
   readonly selectedVehicle = signal<string | null>(null);
   readonly history = signal<LocationPoint[]>([]);
   readonly historyFrom = signal(this.defaultFrom());
-  readonly historyTo = signal(this.defaultTo());
+  readonly historyTo = signal('');
   readonly devices = signal<GpsDevice[]>([]);
   readonly geofences = signal<Geofence[]>([]);
   readonly geofenceEvents = signal<Record<string, unknown>[]>([]);
@@ -105,10 +105,6 @@ export class TrackingPageComponent implements OnInit, OnDestroy {
     return this.toLocalInput(d);
   }
 
-  private defaultTo(): string {
-    return this.toLocalInput(new Date());
-  }
-
   private toLocalInput(date: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -134,6 +130,9 @@ export class TrackingPageComponent implements OnInit, OnDestroy {
 
   selectVehicle(vehicleId: string): void {
     this.selectedVehicle.set(vehicleId);
+    // Refresh the window so points recorded since the page loaded are included.
+    this.historyFrom.set(this.defaultFrom());
+    this.historyTo.set('');
     this.loadHistory();
   }
 

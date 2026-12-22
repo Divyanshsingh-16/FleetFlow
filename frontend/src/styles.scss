@@ -130,3 +130,9 @@ body {
   font-family: var(--font-sans);
   z-index: 0;
 }
+
+/* Dialogs must always be scrollable on small screens / long forms */
+.mat-mdc-dialog-surface {
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
