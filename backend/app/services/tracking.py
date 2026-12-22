@@ -522,6 +522,9 @@ class _Simulator:
                         self._sessions[session_id]["points_sent"] += 1
             except Exception:
                 db.rollback()
+                import logging
+
+                logging.getLogger("fleetflow.gps_simulator").exception("Simulator point failed")
             finally:
                 db.close()
             if stop_event.wait(interval):
