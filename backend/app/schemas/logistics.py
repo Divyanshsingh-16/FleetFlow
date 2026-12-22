@@ -28,6 +28,7 @@ class CustomerCreate(CustomerBase):
 
 class CustomerUpdate(BaseModel):
     name: str | None = None
+    user_id: UUID | None = None
     contact_name: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
@@ -51,8 +52,7 @@ class CustomerOut(CustomerBase, ORMModel):
 
 
 # ---------- Shipments ----------
-class ShipmentBase(BaseModel):
-    customer_id: UUID
+class ShipmentFields(BaseModel):
     pickup_address: str = Field(min_length=3)
     pickup_latitude: float | None = Field(None, ge=-90, le=90)
     pickup_longitude: float | None = Field(None, ge=-180, le=180)
@@ -74,8 +74,13 @@ class ShipmentBase(BaseModel):
         return self
 
 
-class ShipmentCreate(ShipmentBase):
+class ShipmentCreate(ShipmentFields):
+    customer_id: UUID
     status: str = Field("draft", pattern="^(draft|confirmed)$")
+
+
+class PortalShipmentRequest(ShipmentFields):
+    """Customer-portal request: the customer is resolved from the signed-in user."""
 
 
 class ShipmentUpdate(BaseModel):
@@ -100,7 +105,8 @@ class ShipmentStatusUpdate(BaseModel):
     note: str | None = None
 
 
-class ShipmentOut(ShipmentBase, ORMModel):
+class ShipmentOut(ShipmentFields, ORMModel):
+    customer_id: UUID
     id: UUID
     company_id: UUID
     shipment_number: str

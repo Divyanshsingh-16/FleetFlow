@@ -36,7 +36,6 @@ def test_customer_portal_request_and_visibility(client, admin, customer_user):
         "/api/v1/shipments/portal/requests",
         headers=customer_user["headers"],
         json={
-            "customer_id": customer["id"],
             "pickup_address": "Warehouse 1",
             "delivery_address": "Shop 2",
             "cargo_description": "Boxes",
@@ -49,9 +48,9 @@ def test_customer_portal_request_and_visibility(client, admin, customer_user):
     denied = client.post(
         "/api/v1/shipments/portal/requests",
         headers=other_user["headers"],
-        json={"customer_id": customer["id"], "pickup_address": "X", "delivery_address": "Y"},
+        json={"pickup_address": "X", "delivery_address": "Y"},
     )
-    assert denied.status_code == 422
+    assert denied.status_code == 422  # other-customer user has no linked customer profile
 
 
 def test_driver_only_sees_own_trips(client, admin, driver_user, db):

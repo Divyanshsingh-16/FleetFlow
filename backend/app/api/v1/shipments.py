@@ -12,6 +12,7 @@ from app.schemas.logistics import (
     DeliveryProofOut,
     ShipmentCreate,
     ShipmentOut,
+    PortalShipmentRequest,
     ShipmentStatusUpdate,
     ShipmentTimeline,
     ShipmentUpdate,
@@ -47,7 +48,7 @@ def create_shipment(payload: ShipmentCreate, ctx: RequestContext = Depends(requi
 
 
 @router.post("/portal/requests", response_model=ShipmentOut, status_code=201)
-def customer_request(payload: ShipmentCreate, ctx: RequestContext = Depends(require_company("shipments:read_own")), db: Session = Depends(get_db)):
+def customer_request(payload: PortalShipmentRequest, ctx: RequestContext = Depends(require_company("shipments:read_own")), db: Session = Depends(get_db)):
     return _out(ShipmentService(db, ctx).create_customer_request(payload))
 
 

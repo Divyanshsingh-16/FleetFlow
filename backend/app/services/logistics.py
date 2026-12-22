@@ -15,7 +15,7 @@ from app.repositories.logistics import (
     ShipmentRepository,
     TripRepository,
 )
-from app.schemas.logistics import CustomerCreate, CustomerUpdate, ShipmentCreate, ShipmentUpdate
+from app.schemas.logistics import CustomerCreate, CustomerUpdate, PortalShipmentRequest, ShipmentCreate, ShipmentUpdate
 from app.services.audit import record_audit
 from app.services.common import next_number, utcnow
 from app.services.notification import notify_permission
@@ -138,16 +138,15 @@ class ShipmentService:
         self.db.refresh(shipment)
         return shipment
 
-    def create_customer_request(self, data: ShipmentCreate) -> Shipment:
+    def create_customer_request(self, data: PortalShipmentRequest) -> Shipment:
         customer = self.customers.find_one(user_id=self.ctx.user.id)
         if customer is None:
             raise ValidationError("Your account is not linked to a customer profile")
-        if data.customer_id != customer.id:
-            raise ForbiddenError("You can only create shipments for your own customer account")
         shipment = Shipment(
             company_id=self.company.id,
+            customer_id=customer.id,
             shipment_number=next_number(self.db, Shipment, self.company.id, "SHP"),
-            **data.model_dump(exclude={"status"}),
+            **data.model_dump(),
             status=ShipmentStatus.DRAFT,
             created_by=self.ctx.user.id,
         )

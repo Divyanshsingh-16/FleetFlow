@@ -36,3 +36,8 @@ logs/
 .DS_Store
 .idea/
 .vscode/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
