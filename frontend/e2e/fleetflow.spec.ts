@@ -85,8 +85,9 @@ test('register a company, add fleet data and complete a delivery end to end', as
   await expect(page.getByText('Development GPS simulator')).toBeVisible();
   await page.locator('form select[formcontrolname="vehicle_id"]').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start simulator' }).click();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(3000);
   await page.locator('button', { hasText: `E2E-${stamp}` }).first().click();
+  await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText(/points ·/)).not.toContainText('0 points');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
@@ -108,6 +109,7 @@ test('register a company, add fleet data and complete a delivery end to end', as
     await page.mouse.up();
   }
   await proofDialog.getByRole('button', { name: 'Confirm delivery' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('delivered').first()).toBeVisible();
 
   // ---- complete the trip ----
