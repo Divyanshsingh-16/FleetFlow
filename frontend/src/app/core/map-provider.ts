@@ -52,8 +52,16 @@ export class LeafletMapProvider extends MapProvider {
 
     const markerLayer = L.layerGroup().addTo(map);
     let routeLine: L.Polyline | null = null;
+    let destroyed = false;
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const resize = () => setTimeout(() => map.invalidateSize(), 50);
+    const resize = () => {
+      if (destroyed) return;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!destroyed) map.invalidateSize();
+      }, 50);
+    };
 
     const handle: MapHandle = {
       setMarkers(markers) {
@@ -94,6 +102,8 @@ export class LeafletMapProvider extends MapProvider {
       },
       resize,
       destroy() {
+        destroyed = true;
+        if (resizeTimer) clearTimeout(resizeTimer);
         map.remove();
       },
     };
