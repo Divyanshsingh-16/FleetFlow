@@ -1,0 +1,44 @@
+<app-page-header [title]="meta().title" [subtitle]="meta().subtitle">
+  <label class="flex items-center gap-1.5 text-xs text-slate-500">From<input type="date" class="ff-input !w-auto !py-1.5" [value]="dateFrom()" (change)="dateFrom.set($any($event.target).value); load()" /></label>
+  <label class="flex items-center gap-1.5 text-xs text-slate-500">To<input type="date" class="ff-input !w-auto !py-1.5" [value]="dateTo()" (change)="dateTo.set($any($event.target).value); load()" /></label>
+  @if (auth.can('reports:export')) {
+    <button class="ff-btn-secondary" type="button" (click)="export('csv')"><span class="material-symbols-outlined !text-[18px]">table_view</span> CSV</button>
+    <button class="ff-btn-secondary" type="button" (click)="export('xlsx')"><span class="material-symbols-outlined !text-[18px]">grid_on</span> Excel</button>
+    <button class="ff-btn-secondary" type="button" (click)="export('pdf')"><span class="material-symbols-outlined !text-[18px]">picture_as_pdf</span> PDF</button>
+  }
+</app-page-header>
+
+@if (data(); as data) {
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    @for (entry of summaryEntries(); track entry[0]) {
+      <div class="ff-card p-4">
+        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">{{ entry[0].replaceAll('_', ' ') }}</p>
+        <p class="mt-1 truncate text-lg font-extrabold text-slate-900">{{ formatValue(entry[1]) }}</p>
+      </div>
+    }
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-3">
+    <div class="ff-card p-4 xl:col-span-2">
+      <h2 class="text-sm font-bold text-slate-800">Visual summary</h2>
+      <div class="mt-2">
+        <app-chart [type]="mode() === 'deliveries' ? 'doughnut' : 'bar'" [labels]="chart().labels" [datasets]="$any(chart().datasets)" height="260px" />
+      </div>
+    </div>
+    <div class="ff-card p-4">
+      <h2 class="text-sm font-bold text-slate-800">Report window</h2>
+      <p class="mt-2 text-xs text-slate-500">{{ data.date_from || 'earliest' }} → {{ data.date_to || 'today' }}</p>
+      <p class="mt-1 text-xs text-slate-500">{{ data.rows.length }} rows from stored records.</p>
+      <p class="mt-4 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
+        All figures are calculated server-side from persisted shipments, trips, fuel, maintenance and expenses. No mock aggregates.
+      </p>
+    </div>
+  </div>
+
+  <div class="mt-4 ff-card overflow-hidden">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Detailed rows</h2></div>
+    <app-data-table [columns]="columns()" [rows]="$any(data.rows)" [loading]="loading()" emptyTitle="No rows in this period" />
+  </div>
+} @else {
+  <div class="ff-card flex h-64 items-center justify-center text-sm text-slate-400">{{ loading() ? 'Loading report…' : 'No data' }}</div>
+}

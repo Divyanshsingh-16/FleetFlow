@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
+
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -9,7 +9,7 @@ import { DataTableComponent, TableColumn } from '../../shared/data-table';
 import { MapComponent } from '../../shared/map';
 import { PageHeaderComponent } from '../../shared/page-header';
 import { StatCardComponent } from '../../shared/stat-card';
-import { StatusBadgeComponent } from '../../shared/status-badge';
+
 import { MapMarker } from '../../core/map-provider';
 import { ToastService } from '../../core/toast.service';
 
@@ -18,8 +18,7 @@ const PALETTE = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4
 @Component({
   selector: 'app-dashboard-page',
   imports: [
-    StatCardComponent, ChartComponent, MapComponent, DataTableComponent, StatusBadgeComponent,
-    PageHeaderComponent, DatePipe, CurrencyPipe, DecimalPipe, PercentPipe, NgTemplateOutlet, RouterLink,
+    StatCardComponent, ChartComponent, MapComponent, DataTableComponent, PageHeaderComponent, RouterLink,
   ],
   templateUrl: './dashboard-page.html',
 })

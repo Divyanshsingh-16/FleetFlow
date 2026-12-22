@@ -1,0 +1,89 @@
+<app-page-header title="Drivers" subtitle="Driver profiles, licenses, availability and assignments.">
+  <button class="ff-btn-primary" type="button" (click)="openCreate()">
+    <span class="material-symbols-outlined !text-[18px]">person_add</span> Add driver
+  </button>
+</app-page-header>
+
+<div class="ff-card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+    <div class="relative min-w-[220px] flex-1">
+      <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 !text-[18px] -translate-y-1/2 text-slate-400">search</span>
+      <input class="ff-input !pl-9" placeholder="Search name, phone, license…" [value]="search()" (change)="search.set($any($event.target).value); applyFilter()" />
+    </div>
+    <select class="ff-input !w-auto" [value]="status()" (change)="status.set($any($event.target).value); applyFilter()">
+      <option value="">All statuses</option>
+      @for (option of ['available', 'on_trip', 'off_duty', 'suspended', 'inactive']; track option) {
+        <option [value]="option">{{ option.replaceAll('_', ' ') }}</option>
+      }
+    </select>
+    <button class="ff-btn-secondary" type="button" (click)="search.set(''); status.set(''); applyFilter()">Reset</button>
+  </div>
+
+  <app-data-table [columns]="columns" [rows]="rows()" [loading]="loading()" [cell]="cellTemplate" [actions]="actionTemplate" emptyTitle="No drivers yet" emptyMessage="Add your first driver to assign trips." />
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<ng-template #cellTemplate let-driver let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('status') { <app-status-badge [status]="value" /> }
+    @case ('full_name') {
+      <div class="flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-navy-50 text-[11px] font-bold text-navy-800">{{ driver.full_name.slice(0, 2).toUpperCase() }}</span>
+        <div>
+          <p class="font-semibold text-slate-800">{{ driver.full_name }}</p>
+          <p class="text-[11px] text-slate-400">{{ driver.email || 'no email' }}</p>
+        </div>
+      </div>
+    }
+    @case ('license_expiry') {
+      @if (driver.license_expiry) {
+        <span [class]="driver.license_expiry < today ? 'text-red-600 font-semibold' : 'text-slate-600'">{{ driver.license_expiry }}</span>
+      } @else { <span class="text-slate-400">–</span> }
+    }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #actionTemplate let-driver>
+  <div class="flex items-center justify-end gap-1">
+    <a class="ff-btn-ghost !px-2 !py-1" [routerLink]="['/drivers', driver.id]" title="View"><span class="material-symbols-outlined !text-[18px]">visibility</span></a>
+    <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Edit" (click)="openEdit(driver)"><span class="material-symbols-outlined !text-[18px]">edit</span></button>
+    <button class="ff-btn-ghost !px-2 !py-1 !text-red-600" type="button" title="Archive" (click)="archive(driver)"><span class="material-symbols-outlined !text-[18px]">archive</span></button>
+  </div>
+</ng-template>
+
+<ng-template #driverForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">{{ editingId() ? 'Edit driver' : 'Add driver' }}</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div><label class="ff-label">Full name</label><input class="ff-input" formControlName="full_name" /></div>
+      <div><label class="ff-label">Email</label><input type="email" class="ff-input" formControlName="email" /></div>
+      <div><label class="ff-label">Phone</label><input class="ff-input" formControlName="phone" /></div>
+      <div><label class="ff-label">Emergency contact</label><input class="ff-input" formControlName="emergency_contact" /></div>
+      <div><label class="ff-label">License number</label><input class="ff-input" formControlName="license_number" /></div>
+      <div>
+        <label class="ff-label">License type</label>
+        <select class="ff-input" formControlName="license_type">
+          @for (option of ['commercial', 'light', 'heavy', 'hazmat']; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">License expiry</label><input type="date" class="ff-input" formControlName="license_expiry" /></div>
+      <div><label class="ff-label">Date of birth</label><input type="date" class="ff-input" formControlName="date_of_birth" /></div>
+      <div><label class="ff-label">Joining date</label><input type="date" class="ff-input" formControlName="joined_on" /></div>
+      <div>
+        <label class="ff-label">Status</label>
+        <select class="ff-input" formControlName="status">
+          @for (option of ['available', 'on_trip', 'off_duty', 'suspended', 'inactive']; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+        </select>
+      </div>
+      <div class="sm:col-span-2"><label class="ff-label">Address</label><textarea class="ff-input" rows="2" formControlName="address"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save driver' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

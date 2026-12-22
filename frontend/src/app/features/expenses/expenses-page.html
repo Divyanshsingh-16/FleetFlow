@@ -1,0 +1,90 @@
+<app-page-header title="Expenses" subtitle="Operating expenses with approval workflow and receipts.">
+  <button class="ff-btn-primary" type="button" (click)="openCreate()">
+    <span class="material-symbols-outlined !text-[18px]">add_card</span> Record expense
+  </button>
+</app-page-header>
+
+<div class="mb-3 grid gap-3 lg:grid-cols-3">
+  <div class="ff-card p-4 lg:col-span-2">
+    <h2 class="text-sm font-bold text-slate-800">Approved spend by category</h2>
+    <div class="mt-2"><app-chart type="doughnut" [labels]="chart().labels" [datasets]="$any(chart().datasets)" height="190px" /></div>
+  </div>
+  <div class="ff-card p-4">
+    <h2 class="text-sm font-bold text-slate-800">Filters</h2>
+    <label class="ff-label mt-3">Status</label>
+    <select class="ff-input" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); page.set(1); load()">
+      <option value="">All</option>
+      @for (option of ['pending', 'approved', 'rejected']; track option) { <option [value]="option">{{ option }}</option> }
+    </select>
+    <label class="ff-label mt-3">Category</label>
+    <select class="ff-input" [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value); page.set(1); load()">
+      <option value="">All</option>
+      @for (category of categories; track category) { <option [value]="category">{{ category.replaceAll('_', ' ') }}</option> }
+    </select>
+  </div>
+</div>
+
+<div class="ff-card overflow-hidden">
+  <ng-template #cell let-expense let-value="value" let-column="column">
+    @switch (column.key) {
+      @case ('status') { <app-status-badge [status]="expense.status" /> }
+      @case ('amount') { {{ expense.amount | currency: expense.currency }} }
+      @case ('category') { <span class="capitalize">{{ expense.category.replaceAll('_', ' ') }}</span> }
+      @case ('receipt_path') {
+        @if (expense.receipt_path) {
+          <span class="ff-chip bg-emerald-50 text-emerald-700">attached</span>
+        } @else {
+          <button class="text-xs font-semibold text-brand-600 hover:underline" type="button" (click)="pickReceipt(expense)">Upload</button>
+        }
+      }
+      @default { {{ value ?? '–' }} }
+    }
+  </ng-template>
+  <ng-template #actions let-expense>
+    <div class="flex justify-end gap-1">
+      @if (expense.status === 'pending' && auth.can('expenses:approve')) {
+        <button class="ff-btn-ghost !px-2 !py-1 !text-emerald-700" type="button" title="Approve" (click)="decide(expense, 'approved')"><span class="material-symbols-outlined !text-[18px]">check_circle</span></button>
+        <button class="ff-btn-ghost !px-2 !py-1 !text-red-600" type="button" title="Reject" (click)="decide(expense, 'rejected')"><span class="material-symbols-outlined !text-[18px]">cancel</span></button>
+      }
+      @if (!expense.receipt_path) {
+        <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Attach receipt" (click)="pickReceipt(expense)"><span class="material-symbols-outlined !text-[18px]">receipt</span></button>
+      }
+    </div>
+  </ng-template>
+
+  <app-data-table [columns]="columns" [rows]="rows()" [loading]="loading()" [cell]="cell" [actions]="actions" emptyTitle="No expenses yet" />
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<input #receiptInput type="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg" (change)="onReceiptSelected($event)" />
+
+<ng-template #expenseForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">Record expense</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div>
+        <label class="ff-label">Category</label>
+        <select class="ff-input" formControlName="category">
+          @for (category of categories; track category) { <option [value]="category">{{ category.replaceAll('_', ' ') }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Amount</label><input type="number" step="0.01" class="ff-input" formControlName="amount" /></div>
+      <div><label class="ff-label">Date</label><input type="date" class="ff-input" formControlName="incurred_on" /></div>
+      <div>
+        <label class="ff-label">Vehicle (optional)</label>
+        <select class="ff-input" formControlName="vehicle_id">
+          <option value="">No vehicle</option>
+          @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+        </select>
+      </div>
+      <div class="sm:col-span-2"><label class="ff-label">Description</label><textarea class="ff-input" rows="2" formControlName="description"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Submit expense' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

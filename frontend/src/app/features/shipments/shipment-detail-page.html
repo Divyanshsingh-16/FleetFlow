@@ -1,0 +1,126 @@
+<div class="mb-2">
+  <a routerLink="/shipments" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+    <span class="material-symbols-outlined !text-[16px]">arrow_back</span> Back to shipments
+  </a>
+</div>
+
+@if (shipment; as s) {
+  <app-page-header [title]="s.shipment_number" [subtitle]="s.pickup_address + ' → ' + s.delivery_address">
+    <app-status-badge [status]="s.status" />
+    @for (status of nextStatuses(); track status) {
+      @if (canManage()) {
+        <button class="ff-btn-secondary" type="button" (click)="advance(status)">Mark {{ status.replaceAll('_', ' ') }}</button>
+      }
+    }
+    @if (canManage() && s.status !== 'delivered' && s.status !== 'cancelled') {
+      @if (auth.can('delivery_proofs:create')) {
+        <button class="ff-btn-primary" type="button" (click)="openProof()"><span class="material-symbols-outlined !text-[18px]">verified</span> Capture delivery proof</button>
+      }
+      <button class="ff-btn-danger" type="button" (click)="cancel()">Cancel</button>
+    }
+  </app-page-header>
+
+  <div class="grid gap-4 xl:grid-cols-3">
+    <div class="ff-card p-5">
+      <h2 class="text-sm font-bold text-slate-800">Shipment details</h2>
+      <dl class="mt-3 space-y-2 text-sm">
+        <div class="flex justify-between"><dt class="text-slate-500">Customer</dt><dd class="font-medium">{{ s.customer_name || '–' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Priority</dt><dd class="font-medium capitalize">{{ s.priority }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Weight</dt><dd class="font-medium">{{ s.cargo_weight }} kg</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Expected pickup</dt><dd class="font-medium">{{ s.expected_pickup_at | date: 'medium' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Expected delivery</dt><dd class="font-medium">{{ s.expected_delivery_at | date: 'medium' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Delivered at</dt><dd class="font-medium">{{ s.delivered_at | date: 'medium' }}</dd></div>
+      </dl>
+      @if (s.cargo_description) { <p class="mt-3 rounded bg-slate-50 p-2 text-xs text-slate-600">{{ s.cargo_description }}</p> }
+      @if (s.special_instructions) { <p class="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{{ s.special_instructions }}</p> }
+    </div>
+
+    <div class="ff-card p-5 xl:col-span-2">
+      <h2 class="text-sm font-bold text-slate-800">Route</h2>
+      <div class="mt-3"><app-map [markers]="markers()" [route]="routeLine()" height="240px" /></div>
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-3">
+    <div class="ff-card p-5 xl:col-span-2">
+      <h2 class="text-sm font-bold text-slate-800">Timeline</h2>
+      <ol class="mt-4 space-y-4">
+        @for (entry of timeline()?.history ?? []; track entry.id) {
+          <li class="relative flex gap-3 pl-1">
+            <span class="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-700">
+              <span class="material-symbols-outlined !text-[15px]">circle</span>
+            </span>
+            <div>
+              <p class="text-xs font-semibold text-slate-800">
+                {{ entry.to_status.replaceAll('_', ' ') | titlecase }}
+                @if (entry.from_status) { <span class="font-normal text-slate-400">from {{ entry.from_status.replaceAll('_', ' ') }}</span> }
+              </p>
+              @if (entry.note) { <p class="text-[11px] text-slate-500">{{ entry.note }}</p> }
+              <p class="text-[10px] text-slate-400">{{ entry.created_at | date: 'medium' }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+      @if (timeline()?.trip_number) {
+        <a class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline" [routerLink]="['/trips', timeline()?.trip_id]">
+          <span class="material-symbols-outlined !text-[16px]">route</span> Trip {{ timeline()?.trip_number }}
+        </a>
+      }
+    </div>
+
+    <div class="ff-card p-5">
+      <h2 class="text-sm font-bold text-slate-800">Delivery proof</h2>
+      @if (proof(); as p) {
+        <dl class="mt-3 space-y-2 text-xs">
+          <div class="flex justify-between"><dt class="text-slate-500">Receiver</dt><dd class="font-medium">{{ p.receiver_name }}</dd></div>
+          <div class="flex justify-between"><dt class="text-slate-500">Phone</dt><dd class="font-medium">{{ p.receiver_phone || '–' }}</dd></div>
+          <div class="flex justify-between"><dt class="text-slate-500">Delivered</dt><dd class="font-medium">{{ p.delivered_at | date: 'medium' }}</dd></div>
+          @if (p.notes) { <div><dt class="text-slate-500">Notes</dt><dd>{{ p.notes }}</dd></div> }
+        </dl>
+        <div class="mt-3 flex gap-2">
+          @if (p.signature_path) { <button class="ff-btn-secondary !text-xs" type="button" (click)="downloadProof('signature')">Signature</button> }
+          @if (p.photo_path) { <button class="ff-btn-secondary !text-xs" type="button" (click)="downloadProof('photo')">Photo</button> }
+        </div>
+      } @else {
+        <app-empty-state class="mt-2 block" title="No proof captured" message="A delivery photo or signature is required to complete delivery." icon="verified" />
+      }
+    </div>
+  </div>
+} @else if (loading()) {
+  <div class="flex h-64 items-center justify-center text-sm text-slate-400">Loading shipment…</div>
+} @else {
+  <app-empty-state title="Shipment not found" message="It may belong to another company or was removed." icon="search_off" />
+}
+
+<ng-template #proofDialog>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">Delivery proof</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="space-y-3" [formGroup]="proofForm" (ngSubmit)="submitProof()">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div><label class="ff-label">Receiver name</label><input class="ff-input" formControlName="receiver_name" /></div>
+        <div><label class="ff-label">Receiver phone</label><input class="ff-input" formControlName="receiver_phone" /></div>
+      </div>
+      <div>
+        <label class="ff-label">Delivery photo</label>
+        <input type="file" accept="image/*" class="ff-input !py-1.5" (change)="onPhoto($event)" />
+        @if (selectedPhoto(); as photo) { <p class="mt-1 text-[11px] text-slate-400">{{ photo.name }}</p> }
+      </div>
+      <div>
+        <div class="mb-1 flex items-center justify-between">
+          <label class="ff-label !mb-0">Receiver signature</label>
+          <button class="text-xs font-semibold text-brand-600 hover:underline" type="button" (click)="clearSignature()">Clear</button>
+        </div>
+        <canvas #signatureCanvas class="h-[160px] w-full cursor-crosshair touch-none rounded-lg border border-slate-300 bg-white"></canvas>
+        <p class="mt-1 text-[10px] text-slate-400">Draw the signature with a mouse, pen or finger.</p>
+      </div>
+      <div><label class="ff-label">Notes</label><textarea class="ff-input" rows="2" formControlName="notes"></textarea></div>
+      <div class="flex justify-end gap-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Confirm delivery' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

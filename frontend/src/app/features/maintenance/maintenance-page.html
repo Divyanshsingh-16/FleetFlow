@@ -1,0 +1,119 @@
+<app-page-header title="Maintenance" subtitle="Service schedule, repair records, vendors and vehicle downtime.">
+  <button class="ff-btn-primary" type="button" (click)="openCreate()">
+    <span class="material-symbols-outlined !text-[18px]">build</span> New service record
+  </button>
+</app-page-header>
+
+<div class="mb-3 flex gap-1 rounded-lg bg-slate-100 p-1 text-xs font-semibold w-fit">
+  <button class="rounded-md px-3 py-1.5" [class.bg-white]="tab() === 'records'" [class.shadow-sm]="tab() === 'records'" (click)="tab.set('records')">Service records</button>
+  <button class="rounded-md px-3 py-1.5" [class.bg-white]="tab() === 'vendors'" [class.shadow-sm]="tab() === 'vendors'" (click)="tab.set('vendors')">Vendors</button>
+</div>
+
+@if (tab() === 'records') {
+  <div class="mb-3 grid gap-3 lg:grid-cols-3">
+    <div class="ff-card p-4 lg:col-span-2">
+      <h2 class="text-sm font-bold text-slate-800">Upcoming services</h2>
+      <div class="mt-2 flex flex-wrap gap-2">
+        @for (record of upcoming(); track record.id) {
+          <span class="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+            {{ record.service_type }} · {{ record.next_service_date }}
+          </span>
+        } @empty {
+          <p class="text-xs text-slate-400">No upcoming services scheduled.</p>
+        }
+      </div>
+    </div>
+    <div class="ff-card p-4">
+      <label class="ff-label">Filter by vehicle</label>
+      <select class="ff-input" [value]="vehicleFilter()" (change)="vehicleFilter.set($any($event.target).value); page.set(1); load()">
+        <option value="">All vehicles</option>
+        @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+      </select>
+    </div>
+  </div>
+
+  <div class="ff-card overflow-hidden">
+    <app-data-table [columns]="columns" [rows]="$any(rows())" [loading]="loading()" [cell]="cellTemplate" emptyTitle="No maintenance records" />
+    <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+  </div>
+} @else {
+  <div class="grid gap-3 lg:grid-cols-3">
+    <div class="ff-card p-4">
+      <h2 class="text-sm font-bold text-slate-800">Add vendor</h2>
+      <form class="mt-3 space-y-2" [formGroup]="vendorForm" (ngSubmit)="addVendor()">
+        <input class="ff-input" placeholder="Vendor name" formControlName="name" />
+        <input class="ff-input" placeholder="Contact name" formControlName="contact_name" />
+        <input class="ff-input" placeholder="Phone" formControlName="phone" />
+        <button class="ff-btn-primary w-full" type="submit">Add vendor</button>
+      </form>
+    </div>
+    <div class="ff-card overflow-hidden lg:col-span-2">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Vendors</h2></div>
+      <table class="ff-table">
+        <thead><tr><th>Name</th><th>Contact</th><th>Phone</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (vendor of vendors(); track vendor.id) {
+            <tr><td class="font-medium">{{ vendor.name }}</td><td>{{ vendor.contact_name || '–' }}</td><td>{{ vendor.phone || '–' }}</td><td><app-status-badge [status]="vendor.is_active ? 'active' : 'inactive'" /></td></tr>
+          } @empty {
+            <tr><td colspan="4" class="py-6 text-center text-xs text-slate-400">No vendors yet</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<ng-template #cellTemplate let-record let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('status') { <app-status-badge [status]="record.status" /> }
+    @case ('vehicle_id') { <span class="font-medium">{{ vehicleLabel(record.vehicle_id) }}</span> }
+    @case ('total_cost') { {{ record.total_cost | currency: 'USD' }} }
+    @case ('next_service_date') {
+      @if (record.next_service_date) { <span class="text-xs">{{ record.next_service_date }}</span> } @else { <span class="text-slate-400">–</span> }
+    }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #recordForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">New service record</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div>
+        <label class="ff-label">Vehicle</label>
+        <select class="ff-input" formControlName="vehicle_id">
+          <option value="">Select vehicle</option>
+          @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }} · {{ vehicle.name }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="ff-label">Vendor</label>
+        <select class="ff-input" formControlName="vendor_id">
+          <option value="">No vendor</option>
+          @for (vendor of vendors(); track vendor.id) { <option [value]="vendor.id">{{ vendor.name }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Service type</label><input class="ff-input" formControlName="service_type" placeholder="Oil change" /></div>
+      <div><label class="ff-label">Service date</label><input type="date" class="ff-input" formControlName="service_date" /></div>
+      <div><label class="ff-label">Odometer (km)</label><input type="number" class="ff-input" formControlName="odometer" /></div>
+      <div>
+        <label class="ff-label">Status</label>
+        <select class="ff-input" formControlName="status">
+          @for (option of ['scheduled', 'in_progress', 'completed', 'cancelled']; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Parts cost</label><input type="number" class="ff-input" formControlName="parts_cost" /></div>
+      <div><label class="ff-label">Labor cost</label><input type="number" class="ff-input" formControlName="labor_cost" /></div>
+      <div><label class="ff-label">Next service date</label><input type="date" class="ff-input" formControlName="next_service_date" /></div>
+      <div><label class="ff-label">Next service odometer</label><input type="number" class="ff-input" formControlName="next_service_odometer" /></div>
+      <div class="sm:col-span-2"><label class="ff-label">Description</label><textarea class="ff-input" rows="2" formControlName="description"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save record' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

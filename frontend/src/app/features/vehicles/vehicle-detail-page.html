@@ -1,0 +1,124 @@
+<div class="mb-2">
+  <a routerLink="/vehicles" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+    <span class="material-symbols-outlined !text-[16px]">arrow_back</span> Back to vehicles
+  </a>
+</div>
+
+@if (vehicle(); as v) {
+  <app-page-header [title]="v.registration_number + ' · ' + v.name" [subtitle]="(v.manufacturer || '') + ' ' + (v.model || '') + ' · ' + v.vehicle_type">
+    <app-status-badge [status]="v.status" />
+    <a class="ff-btn-secondary" routerLink="/vehicles">Edit in list</a>
+  </app-page-header>
+
+  <div class="grid gap-4 xl:grid-cols-3">
+    <div class="ff-card p-5 xl:col-span-2">
+      <h2 class="text-sm font-bold text-slate-800">Specification</h2>
+      <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+        <div><dt class="text-xs text-slate-500">Registration</dt><dd class="font-semibold">{{ v.registration_number }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Type</dt><dd class="font-semibold capitalize">{{ v.vehicle_type.replaceAll('_', ' ') }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Fuel</dt><dd class="font-semibold capitalize">{{ v.fuel_type }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Capacity</dt><dd class="font-semibold">{{ v.capacity | number: '1.0-0' }} {{ v.capacity_unit }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Odometer</dt><dd class="font-semibold">{{ v.current_odometer | number: '1.0-0' }} km</dd></div>
+        <div><dt class="text-xs text-slate-500">Ownership</dt><dd class="font-semibold capitalize">{{ v.ownership_type }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Chassis</dt><dd class="font-semibold">{{ v.chassis_number || '–' }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Engine</dt><dd class="font-semibold">{{ v.engine_number || '–' }}</dd></div>
+        <div><dt class="text-xs text-slate-500">Year</dt><dd class="font-semibold">{{ v.manufacturing_year || '–' }}</dd></div>
+      </dl>
+      @if (v.notes) { <p class="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{{ v.notes }}</p> }
+    </div>
+
+    <div class="ff-card p-5">
+      <h2 class="text-sm font-bold text-slate-800">Compliance dates</h2>
+      <dl class="mt-3 space-y-2.5 text-sm">
+        <div class="flex justify-between"><dt class="text-slate-500">Insurance</dt><dd [class]="expiryTone(v.insurance_expiry)">{{ v.insurance_expiry || '–' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Fitness</dt><dd [class]="expiryTone(v.fitness_expiry)">{{ v.fitness_expiry || '–' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Permit</dt><dd [class]="expiryTone(v.permit_expiry)">{{ v.permit_expiry || '–' }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Pollution</dt><dd [class]="expiryTone(v.pollution_expiry)">{{ v.pollution_expiry || '–' }}</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-2">
+    <div class="ff-card overflow-hidden">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Documents</h2><span class="text-xs text-slate-400">{{ documents().length }} files</span></div>
+      <form class="grid gap-2 border-b border-slate-100 bg-slate-50/50 p-3 sm:grid-cols-[1fr_1fr_auto]" [formGroup]="uploadForm" (ngSubmit)="upload()">
+        <select class="ff-input" formControlName="document_type">
+          @for (option of ['insurance', 'fitness', 'permit', 'pollution', 'registration', 'service', 'other']; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+        <input type="date" class="ff-input" formControlName="expires_at" />
+        <div class="flex items-center gap-2">
+          <input type="file" class="hidden" #fileInput accept=".pdf,.png,.jpg,.jpeg,.webp" (change)="onFileChange($event)" />
+          <button class="ff-btn-secondary" type="button" (click)="fileInput.click()">
+            <span class="material-symbols-outlined !text-[18px]">attach_file</span> {{ selectedFile()?.name || 'Choose file' }}
+          </button>
+          <button class="ff-btn-primary" type="submit" [disabled]="uploading()">Upload</button>
+        </div>
+      </form>
+      <div class="divide-y divide-slate-100">
+        @for (document of documents(); track document.id) {
+          <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+            <div>
+              <p class="text-xs font-semibold capitalize text-slate-700">{{ document.document_type }}</p>
+              <p class="text-[11px] text-slate-400">{{ document.file_name }} · {{ document.expires_at || 'no expiry' }}</p>
+            </div>
+            <div class="flex gap-1">
+              <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Download" (click)="download(document)">
+                <span class="material-symbols-outlined !text-[18px]">download</span>
+              </button>
+              <button class="ff-btn-ghost !px-2 !py-1 !text-red-600" type="button" title="Delete" (click)="remove(document)">
+                <span class="material-symbols-outlined !text-[18px]">delete</span>
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <app-empty-state title="No documents" message="Upload insurance, fitness, permit or pollution documents." icon="description" />
+        }
+      </div>
+    </div>
+
+    <div class="ff-card overflow-hidden">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Trip history</h2></div>
+      <div class="max-h-[340px] overflow-y-auto">
+        @for (trip of history()?.trips ?? []; track $any(trip)['id']) {
+          <a class="flex items-center justify-between border-b border-slate-50 px-4 py-2.5 hover:bg-slate-50" [routerLink]="['/trips', $any(trip)['id']]">
+            <div>
+              <p class="text-xs font-semibold text-slate-700">{{ $any(trip)['trip_number'] }}</p>
+              <p class="text-[11px] text-slate-400">{{ $any(trip)['destination'] }}</p>
+            </div>
+            <app-status-badge [status]="$any(trip)['status']" />
+          </a>
+        } @empty {
+          <app-empty-state title="No trips" message="This vehicle has not been on a trip yet." icon="route" />
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 ff-card overflow-hidden">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Maintenance history</h2></div>
+    <div class="overflow-x-auto">
+      <table class="ff-table">
+        <thead><tr><th>Service</th><th>Date</th><th>Odometer</th><th>Cost</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (record of history()?.maintenance ?? []; track $any(record)['id']) {
+            <tr>
+              <td class="font-medium">{{ $any(record)['service_type'] }}</td>
+              <td>{{ $any(record)['service_date'] }}</td>
+              <td>{{ $any(record)['odometer'] || '–' }}</td>
+              <td>{{ $any(record)['total_cost'] }}</td>
+              <td><app-status-badge [status]="$any(record)['status']" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><app-empty-state title="No maintenance records" icon="build" /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else if (loading()) {
+  <div class="flex h-64 items-center justify-center text-sm text-slate-400">Loading vehicle…</div>
+} @else {
+  <app-empty-state title="Vehicle not found" message="It may have been archived or belongs to another company." icon="search_off" />
+}

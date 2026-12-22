@@ -1,0 +1,119 @@
+<app-page-header title="Vehicles" subtitle="Manage your fleet, documents, availability and assignments.">
+  <button class="ff-btn-primary" type="button" (click)="openCreate()">
+    <span class="material-symbols-outlined !text-[18px]">add</span> Add vehicle
+  </button>
+</app-page-header>
+
+<div class="ff-card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+    <div class="relative min-w-[220px] flex-1">
+      <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 !text-[18px] -translate-y-1/2 text-slate-400">search</span>
+      <input class="ff-input !pl-9" placeholder="Search registration, name, model…" [value]="search()" (change)="search.set($any($event.target).value); applyFilter()" />
+    </div>
+    <select class="ff-input !w-auto" [value]="status()" (change)="status.set($any($event.target).value); applyFilter()">
+      <option value="">All statuses</option>
+      @for (option of ['available', 'assigned', 'on_trip', 'under_maintenance', 'inactive']; track option) {
+        <option [value]="option">{{ option.replaceAll('_', ' ') }}</option>
+      }
+    </select>
+    <button class="ff-btn-secondary" type="button" (click)="search.set(''); status.set(''); applyFilter()">Reset</button>
+  </div>
+
+  <app-data-table [columns]="columns" [rows]="rows()" [loading]="loading()" [cell]="cellTemplate" [actions]="actionTemplate" emptyTitle="No vehicles yet" emptyMessage="Add your first vehicle to start dispatching." />
+
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<ng-template #cellTemplate let-vehicle let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('status') { <app-status-badge [status]="value" /> }
+    @case ('capacity') { {{ value | number: '1.0-0' }} {{ vehicle.capacity_unit }} }
+    @case ('current_odometer') { {{ value | number: '1.0-0' }} km }
+    @case ('insurance_expiry') {
+      @if (vehicle.insurance_expiry) {
+        <span [class]="vehicle.insurance_expiry < today ? 'text-red-600 font-semibold' : 'text-slate-600'">{{ vehicle.insurance_expiry }}</span>
+      } @else { <span class="text-slate-400">–</span> }
+    }
+    @case ('name') {
+      <div>
+        <p class="font-semibold text-slate-800">{{ vehicle.name }}</p>
+        <p class="text-[11px] text-slate-400">{{ vehicle.manufacturer }} {{ vehicle.model }}</p>
+      </div>
+    }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #actionTemplate let-vehicle>
+  <div class="flex items-center justify-end gap-1">
+    <a class="ff-btn-ghost !px-2 !py-1" [routerLink]="['/vehicles', vehicle.id]" title="View">
+      <span class="material-symbols-outlined !text-[18px]">visibility</span>
+    </a>
+    <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Edit" (click)="openEdit(vehicle)">
+      <span class="material-symbols-outlined !text-[18px]">edit</span>
+    </button>
+    <button class="ff-btn-ghost !px-2 !py-1 !text-red-600" type="button" title="Archive" (click)="archive(vehicle)">
+      <span class="material-symbols-outlined !text-[18px]">archive</span>
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #vehicleForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">{{ editingId() ? 'Edit vehicle' : 'Add vehicle' }}</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()" aria-label="Close">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <form class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" [formGroup]="form" (ngSubmit)="save()">
+      <div><label class="ff-label">Registration number</label><input class="ff-input" formControlName="registration_number" /></div>
+      <div><label class="ff-label">Vehicle name</label><input class="ff-input" formControlName="name" /></div>
+      <div>
+        <label class="ff-label">Type</label>
+        <select class="ff-input" formControlName="vehicle_type">
+          @for (option of ['truck', 'van', 'box_truck', 'trailer', 'pickup', 'bus']; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Manufacturer</label><input class="ff-input" formControlName="manufacturer" /></div>
+      <div><label class="ff-label">Model</label><input class="ff-input" formControlName="model" /></div>
+      <div><label class="ff-label">Manufacturing year</label><input type="number" class="ff-input" formControlName="manufacturing_year" /></div>
+      <div>
+        <label class="ff-label">Fuel type</label>
+        <select class="ff-input" formControlName="fuel_type">
+          @for (option of ['diesel', 'petrol', 'cng', 'electric', 'hybrid']; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Capacity</label><input type="number" class="ff-input" formControlName="capacity" /></div>
+      <div>
+        <label class="ff-label">Capacity unit</label>
+        <select class="ff-input" formControlName="capacity_unit">
+          @for (option of ['kg', 'ton', 'm3', 'pallets']; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Odometer (km)</label><input type="number" class="ff-input" formControlName="current_odometer" /></div>
+      <div>
+        <label class="ff-label">Ownership</label>
+        <select class="ff-input" formControlName="ownership_type">
+          @for (option of ['owned', 'leased', 'rented', 'contracted']; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="ff-label">Status</label>
+        <select class="ff-input" formControlName="status">
+          @for (option of ['available', 'assigned', 'on_trip', 'under_maintenance', 'inactive']; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Registration date</label><input type="date" class="ff-input" formControlName="registration_date" /></div>
+      <div><label class="ff-label">Insurance expiry</label><input type="date" class="ff-input" formControlName="insurance_expiry" /></div>
+      <div><label class="ff-label">Fitness expiry</label><input type="date" class="ff-input" formControlName="fitness_expiry" /></div>
+      <div><label class="ff-label">Permit expiry</label><input type="date" class="ff-input" formControlName="permit_expiry" /></div>
+      <div><label class="ff-label">Pollution certificate expiry</label><input type="date" class="ff-input" formControlName="pollution_expiry" /></div>
+      <div class="sm:col-span-2 lg:col-span-3"><label class="ff-label">Notes</label><textarea class="ff-input" rows="2" formControlName="notes"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2 lg:col-span-3">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save vehicle' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

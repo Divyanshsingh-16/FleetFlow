@@ -1,0 +1,82 @@
+<app-page-header title="Trips" subtitle="Planned and active journeys with vehicle, driver and shipment assignments.">
+  @if (auth.can('trips:manage')) {
+    <button class="ff-btn-primary" type="button" (click)="openCreate()"><span class="material-symbols-outlined !text-[18px]">add_road</span> Plan trip</button>
+  }
+</app-page-header>
+
+<div class="ff-card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+    <select class="ff-input !w-auto" [value]="status()" (change)="status.set($any($event.target).value); page.set(1); load()">
+      <option value="">All statuses</option>
+      @for (option of ['draft', 'scheduled', 'in_progress', 'completed', 'cancelled']; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+    </select>
+    <a class="ff-btn-secondary" routerLink="/dispatch">Open dispatch board</a>
+  </div>
+  <app-data-table [columns]="columns" [rows]="$any(rows())" [loading]="loading()" [cell]="cellTemplate" [actions]="actionTemplate" emptyTitle="No trips" emptyMessage="Plan a trip to assign shipments, vehicles and drivers." />
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<ng-template #cellTemplate let-trip let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('status') { <app-status-badge [status]="trip.status" /> }
+    @case ('trip_number') { <span class="font-semibold text-slate-800">{{ trip.trip_number }}</span> }
+    @case ('vehicle_registration') { {{ trip.vehicle_registration || 'Unassigned' }} }
+    @case ('driver_name') { {{ trip.driver_name || 'Unassigned' }} }
+    @case ('planned_distance_km') { {{ trip.planned_distance_km || '–' }} }
+    @case ('actual_distance_km') { {{ trip.actual_distance_km || '–' }} }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #actionTemplate let-trip>
+  <a class="ff-btn-ghost !px-2 !py-1" [routerLink]="['/trips', trip.id]"><span class="material-symbols-outlined !text-[18px]">arrow_forward</span></a>
+</ng-template>
+
+<ng-template #tripForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">Plan a trip</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div class="sm:col-span-2">
+        <label class="ff-label">Confirmed shipments</label>
+        <div class="max-h-40 overflow-y-auto rounded-lg border border-slate-200 p-2">
+          @for (shipment of availableShipments(); track shipment.id) {
+            <label class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-slate-50">
+              <input type="checkbox" [checked]="selectedShipments().has(shipment.id)" (change)="toggleShipment(shipment.id)" />
+              <span class="font-semibold">{{ shipment.shipment_number }}</span>
+              <span class="text-slate-400">{{ shipment.delivery_address }}</span>
+            </label>
+          } @empty {
+            <p class="px-2 py-2 text-xs text-slate-400">No confirmed shipments available. Confirm a shipment first.</p>
+          }
+        </div>
+      </div>
+      <div><label class="ff-label">Start location</label><input class="ff-input" formControlName="start_location" /></div>
+      <div><label class="ff-label">Destination</label><input class="ff-input" formControlName="destination" /></div>
+      <div>
+        <label class="ff-label">Vehicle</label>
+        <select class="ff-input" formControlName="vehicle_id">
+          <option value="">Assign later</option>
+          @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }} · {{ vehicle.capacity }} {{ vehicle.capacity_unit }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="ff-label">Driver</label>
+        <select class="ff-input" formControlName="driver_id">
+          <option value="">Assign later</option>
+          @for (driver of refs.drivers(); track driver.id) { <option [value]="driver.id">{{ driver.full_name }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Planned distance (km)</label><input type="number" class="ff-input" formControlName="planned_distance_km" /></div>
+      <div><label class="ff-label">Estimated start</label><input type="datetime-local" class="ff-input" formControlName="estimated_start" /></div>
+      <div><label class="ff-label">Estimated arrival</label><input type="datetime-local" class="ff-input" formControlName="estimated_arrival" /></div>
+      <div class="sm:col-span-2"><label class="ff-label">Notes</label><textarea class="ff-input" rows="2" formControlName="notes"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create trip' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

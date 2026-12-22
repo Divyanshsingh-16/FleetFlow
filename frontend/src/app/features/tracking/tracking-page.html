@@ -1,0 +1,226 @@
+<app-page-header title="Live Tracking" subtitle="Real-time fleet positions, GPS devices, geofences and location history.">
+  <button class="ff-btn-secondary" type="button" (click)="loadLive()"><span class="material-symbols-outlined !text-[18px]">refresh</span> Refresh</button>
+</app-page-header>
+
+<div class="mb-4 flex w-fit gap-1 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+  <button class="rounded-md px-3 py-1.5" [class.bg-white]="tab() === 'live'" [class.shadow-sm]="tab() === 'live'" (click)="setTab('live')">Live map</button>
+  <button class="rounded-md px-3 py-1.5" [class.bg-white]="tab() === 'devices'" [class.shadow-sm]="tab() === 'devices'" (click)="setTab('devices')">GPS devices</button>
+  <button class="rounded-md px-3 py-1.5" [class.bg-white]="tab() === 'geofences'" [class.shadow-sm]="tab() === 'geofences'" (click)="setTab('geofences')">Geofences</button>
+</div>
+
+@if (tab() === 'live') {
+  <div class="grid gap-4 xl:grid-cols-[1fr_330px]">
+    <div class="space-y-4">
+      <div class="ff-card overflow-hidden">
+        <div class="ff-card-header">
+          <h2 class="text-sm font-bold text-slate-800">Fleet map</h2>
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span> online
+            <span class="ml-2 h-2 w-2 rounded-full bg-slate-400"></span> offline
+            <span class="ml-2 h-2 w-2 rounded-full bg-amber-500"></span> simulated
+          </div>
+        </div>
+        <div class="p-3">
+          <app-map [markers]="markers()" [route]="route()" height="420px" />
+        </div>
+      </div>
+
+      @if (selectedVehicle()) {
+        <div class="ff-card p-4">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Location history</h2>
+              <p class="text-[11px] text-slate-400">{{ history().length }} points · {{ vehicleLabel(selectedVehicle()!) }}</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="text-[10px] text-slate-500">From<input type="datetime-local" class="ff-input !py-1 text-xs" [value]="historyFrom()" (change)="historyFrom.set($any($event.target).value)" /></label>
+              <label class="text-[10px] text-slate-500">To<input type="datetime-local" class="ff-input !py-1 text-xs" [value]="historyTo()" (change)="historyTo.set($any($event.target).value)" /></label>
+              <button class="ff-btn-secondary !py-1.5" type="button" (click)="loadHistory()">Apply</button>
+              <button class="ff-btn-ghost" type="button" (click)="clearSelection()">Clear</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="space-y-4">
+      <div class="ff-card overflow-hidden">
+        <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Vehicles</h2><span class="text-[11px] text-slate-400">{{ live().length }}</span></div>
+        <div class="ff-scrollbar max-h-[380px] divide-y divide-slate-100 overflow-y-auto">
+          @for (vehicle of live(); track vehicle.vehicle_id) {
+            <button class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50" [class.bg-blue-50]="selectedVehicle() === vehicle.vehicle_id" type="button" (click)="selectVehicle(vehicle.vehicle_id)">
+              <div>
+                <p class="text-xs font-bold text-slate-800">{{ vehicle.registration_number }}</p>
+                <p class="text-[10px] text-slate-400">{{ vehicle.name }} · {{ sourceLabel(vehicle.source) }}</p>
+              </div>
+              <div class="text-right">
+                <span class="ff-chip" [class]="vehicle.online ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">{{ vehicle.online ? 'online' : 'offline' }}</span>
+                <p class="mt-0.5 text-[10px] text-slate-400">{{ vehicle.speed_kmh ? (vehicle.speed_kmh | number: '1.0-0') + ' km/h' : '–' }}</p>
+              </div>
+            </button>
+          } @empty {
+            <app-empty-state title="No fleet data" message="Vehicles appear once they report a GPS location." icon="my_location" />
+          }
+        </div>
+      </div>
+
+      @if (auth.can('tracking:manage')) {
+        <div class="ff-card border-amber-300 bg-amber-50/60 p-4">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined !text-[20px] text-amber-600">science</span>
+            <h2 class="text-sm font-bold text-amber-900">Development GPS simulator</h2>
+          </div>
+          <p class="mt-1 text-[11px] leading-5 text-amber-800">
+            Generates synthetic movement for a vehicle. Data is stored with <strong>source = simulator</strong> and is
+            never presented as real device data. Real tracking requires a GPS device or the driver app.
+          </p>
+          <form class="mt-3 space-y-2" [formGroup]="simulatorForm" (ngSubmit)="startSimulator()">
+            <select class="ff-input" formControlName="vehicle_id">
+              <option value="">Select vehicle</option>
+              @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" class="ff-input" placeholder="Speed km/h" formControlName="speed_kmh" />
+              <input type="number" class="ff-input" placeholder="Duration (s)" formControlName="duration_seconds" />
+            </div>
+            <div class="flex gap-2">
+              <button class="ff-btn-primary flex-1 !bg-amber-600 hover:!bg-amber-700" type="submit">Start simulator</button>
+              <button class="ff-btn-secondary" type="button" (click)="stopSimulator()">Stop</button>
+            </div>
+          </form>
+          @if (simulatorStatus().running) {
+            <p class="mt-2 text-[11px] font-semibold text-amber-900">
+              Running: {{ simulatorStatus().sessions?.length }} session(s) ·
+              {{ simulatorStatus().sessions?.[0]?.points_sent }} points sent
+            </p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@if (tab() === 'devices') {
+  <div class="grid gap-4 xl:grid-cols-[1fr_340px]">
+    <div class="ff-card overflow-hidden">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Registered GPS devices</h2></div>
+      <div class="overflow-x-auto">
+        <table class="ff-table">
+          <thead><tr><th>Serial</th><th>Vehicle</th><th>Provider</th><th>Status</th><th>Last seen</th><th></th></tr></thead>
+          <tbody>
+            @for (device of devices(); track device.id) {
+              <tr>
+                <td class="font-mono text-xs">{{ device.serial_number }}</td>
+                <td>{{ vehicleLabel(device.vehicle_id) }}</td>
+                <td>{{ device.provider }}</td>
+                <td><app-status-badge [status]="device.status" /></td>
+                <td class="text-xs text-slate-500">{{ device.last_seen_at | date: 'short' }}</td>
+                <td class="text-right">
+                  @if (auth.can('tracking:manage')) {
+                    <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Rotate secret" (click)="rotateSecret(device)"><span class="material-symbols-outlined !text-[18px]">key</span></button>
+                    <button class="ff-btn-ghost !px-2 !py-1" type="button" [title]="device.status === 'active' ? 'Deactivate' : 'Activate'" (click)="setDeviceStatus(device, device.status === 'active' ? 'inactive' : 'active')"><span class="material-symbols-outlined !text-[18px]">{{ device.status === 'active' ? 'pause_circle' : 'play_circle' }}</span></button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6"><app-empty-state title="No GPS devices" message="Register a device to start ingesting telemetry." icon="sensors" /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      @if (auth.can('tracking:manage')) {
+        <div class="ff-card p-4">
+          <h2 class="text-sm font-bold text-slate-800">Register device</h2>
+          <form class="mt-3 space-y-2" [formGroup]="deviceForm" (ngSubmit)="createDevice()">
+            <select class="ff-input" formControlName="vehicle_id">
+              <option value="">Select vehicle</option>
+              @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+            </select>
+            <input class="ff-input" placeholder="Label (optional)" formControlName="label" />
+            <input class="ff-input" placeholder="Provider" formControlName="provider" />
+            <button class="ff-btn-primary w-full" type="submit">Register</button>
+          </form>
+        </div>
+      }
+      @if (createdDevice(); as device) {
+        <div class="ff-card border-emerald-300 bg-emerald-50/60 p-4">
+          <h2 class="text-sm font-bold text-emerald-900">Device secret (shown once)</h2>
+          <p class="mt-1 text-[11px] text-emerald-800">Configure the device with these credentials. The secret is hashed at rest and cannot be shown again.</p>
+          <p class="mt-2 break-all font-mono text-[11px] text-slate-700">Serial: <strong>{{ device.serial }}</strong></p>
+          <p class="mt-1 break-all font-mono text-[11px] text-slate-700">Secret: <strong>{{ device.secret }}</strong></p>
+          <button class="ff-btn-secondary mt-2 !text-xs" type="button" (click)="copySecret()">Copy secret</button>
+        </div>
+      }
+      <div class="ff-card p-4 text-[11px] leading-5 text-slate-500">
+        <p class="font-bold text-slate-700">Device ingestion</p>
+        <p class="mt-1">POST <code class="rounded bg-slate-100 px-1">/api/v1/tracking/ingest</code> with headers <code class="rounded bg-slate-100 px-1">X-Device-Serial</code> and <code class="rounded bg-slate-100 px-1">X-Device-Secret</code>. Duplicate messages are de-duplicated by idempotency key.</p>
+      </div>
+    </div>
+  </div>
+}
+
+@if (tab() === 'geofences') {
+  <div class="grid gap-4 xl:grid-cols-[1fr_340px]">
+    <div class="space-y-4">
+      <div class="ff-card overflow-hidden">
+        <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Geofences</h2></div>
+        <table class="ff-table">
+          <thead><tr><th>Name</th><th>Shape</th><th>Center / radius</th><th>Alerts</th><th>Active</th></tr></thead>
+          <tbody>
+            @for (fence of geofences(); track fence.id) {
+              <tr>
+                <td class="font-medium">{{ fence.name }}</td>
+                <td class="capitalize">{{ fence.shape }}</td>
+                <td class="text-xs text-slate-500">{{ fence.center_latitude }}, {{ fence.center_longitude }} · {{ fence.radius_m }} m</td>
+                <td class="text-xs">{{ fence.alert_on_enter ? 'enter' : '' }} {{ fence.alert_on_exit ? 'exit' : '' }}</td>
+                <td>
+                  @if (auth.can('geofences:manage')) {
+                    <button type="button" (click)="toggleGeofence(fence)"><app-status-badge [status]="fence.is_active ? 'active' : 'inactive'" /></button>
+                  } @else {
+                    <app-status-badge [status]="fence.is_active ? 'active' : 'inactive'" />
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5"><app-empty-state title="No geofences" message="Create a geofence to get entry/exit alerts." icon="map" /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ff-card overflow-hidden">
+        <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Recent geofence events</h2></div>
+        <div class="divide-y divide-slate-100">
+          @for (event of geofenceEvents(); track $any(event)['id']) {
+            <div class="flex items-center justify-between px-4 py-2.5">
+              <span class="text-xs text-slate-600">Vehicle {{ $any(event)['vehicle_id'].slice(0, 8) }} · {{ $any(event)['event_type'] }}</span>
+              <span class="text-[10px] text-slate-400">{{ $any(event)['occurred_at'] | date: 'short' }}</span>
+            </div>
+          } @empty {
+            <p class="px-4 py-5 text-center text-xs text-slate-400">No geofence events yet</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (auth.can('geofences:manage')) {
+      <div class="ff-card p-4">
+        <h2 class="text-sm font-bold text-slate-800">Create geofence</h2>
+        <form class="mt-3 space-y-2" [formGroup]="geofenceForm" (ngSubmit)="createGeofence()">
+          <input class="ff-input" placeholder="Name (e.g. Depot)" formControlName="name" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="0.0001" class="ff-input" placeholder="Latitude" formControlName="center_latitude" />
+            <input type="number" step="0.0001" class="ff-input" placeholder="Longitude" formControlName="center_longitude" />
+          </div>
+          <input type="number" class="ff-input" placeholder="Radius (m)" formControlName="radius_m" />
+          <label class="flex items-center gap-2 text-xs"><input type="checkbox" formControlName="alert_on_enter" /> Alert on enter</label>
+          <label class="flex items-center gap-2 text-xs"><input type="checkbox" formControlName="alert_on_exit" /> Alert on exit</label>
+          <button class="ff-btn-primary w-full" type="submit">Create geofence</button>
+        </form>
+      </div>
+    }
+  </div>
+}

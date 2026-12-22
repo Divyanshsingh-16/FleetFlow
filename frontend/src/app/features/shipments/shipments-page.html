@@ -1,0 +1,89 @@
+<app-page-header title="Shipments" subtitle="Customer orders from draft through delivery.">
+  @if (auth.can('shipments:manage')) {
+    <button class="ff-btn-primary" type="button" (click)="openCreate()"><span class="material-symbols-outlined !text-[18px]">add</span> New shipment</button>
+  }
+</app-page-header>
+
+<div class="ff-card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+    <div class="relative min-w-[220px] flex-1">
+      <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 !text-[18px] -translate-y-1/2 text-slate-400">search</span>
+      <input class="ff-input !pl-9" placeholder="Search shipment, address…" [value]="search()" (change)="search.set($any($event.target).value); page.set(1); load()" />
+    </div>
+    <select class="ff-input !w-auto" [value]="status()" (change)="status.set($any($event.target).value); page.set(1); load()">
+      <option value="">All statuses</option>
+      @for (option of statuses; track option) { <option [value]="option">{{ option.replaceAll('_', ' ') }}</option> }
+    </select>
+    <select class="ff-input !w-auto" [value]="priority()" (change)="priority.set($any($event.target).value); page.set(1); load()">
+      <option value="">All priorities</option>
+      @for (option of ['low', 'normal', 'high', 'urgent']; track option) { <option [value]="option">{{ option }}</option> }
+    </select>
+    <button class="ff-btn-secondary" type="button" (click)="search.set(''); status.set(''); priority.set(''); page.set(1); load()">Reset</button>
+  </div>
+
+  <app-data-table [columns]="columns" [rows]="rows()" [loading]="loading()" [cell]="cellTemplate" [actions]="actionTemplate" emptyTitle="No shipments" emptyMessage="Create a shipment to start the delivery workflow." />
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<ng-template #cellTemplate let-shipment let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('status') { <app-status-badge [status]="shipment.status" /> }
+    @case ('priority') {
+      <span class="ff-chip" [class]="shipment.priority === 'urgent' ? 'bg-red-50 text-red-700' : shipment.priority === 'high' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'">{{ shipment.priority }}</span>
+    }
+    @case ('shipment_number') { <span class="font-semibold text-slate-800">{{ shipment.shipment_number }}</span> }
+    @case ('expected_delivery_at') { {{ dateOnly(shipment.expected_delivery_at) }} }
+    @case ('delivery_address') { <span class="line-clamp-1 max-w-[220px] text-xs" [title]="shipment.delivery_address">{{ shipment.delivery_address }}</span> }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #actionTemplate let-shipment>
+  <a class="ff-btn-ghost !px-2 !py-1" [routerLink]="['/shipments', shipment.id]" title="Open"><span class="material-symbols-outlined !text-[18px]">arrow_forward</span></a>
+</ng-template>
+
+<ng-template #shipmentForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">New shipment</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div class="sm:col-span-2">
+        <label class="ff-label">Customer</label>
+        <select class="ff-input" formControlName="customer_id">
+          <option value="">Select customer</option>
+          @for (customer of refs.customers(); track customer.id) { <option [value]="customer.id">{{ customer.name }} ({{ customer.code }})</option> }
+        </select>
+      </div>
+      <div class="sm:col-span-2"><label class="ff-label">Pickup address</label><input class="ff-input" formControlName="pickup_address" /></div>
+      <div><label class="ff-label">Pickup latitude</label><input type="number" step="0.0001" class="ff-input" formControlName="pickup_latitude" /></div>
+      <div><label class="ff-label">Pickup longitude</label><input type="number" step="0.0001" class="ff-input" formControlName="pickup_longitude" /></div>
+      <div class="sm:col-span-2"><label class="ff-label">Delivery address</label><input class="ff-input" formControlName="delivery_address" /></div>
+      <div><label class="ff-label">Delivery latitude</label><input type="number" step="0.0001" class="ff-input" formControlName="delivery_latitude" /></div>
+      <div><label class="ff-label">Delivery longitude</label><input type="number" step="0.0001" class="ff-input" formControlName="delivery_longitude" /></div>
+      <div><label class="ff-label">Cargo description</label><input class="ff-input" formControlName="cargo_description" /></div>
+      <div><label class="ff-label">Cargo weight (kg)</label><input type="number" class="ff-input" formControlName="cargo_weight" /></div>
+      <div>
+        <label class="ff-label">Priority</label>
+        <select class="ff-input" formControlName="priority">
+          @for (option of ['low', 'normal', 'high', 'urgent']; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="ff-label">Initial status</label>
+        <select class="ff-input" formControlName="status">
+          <option value="draft">Draft</option>
+          <option value="confirmed">Confirmed</option>
+        </select>
+      </div>
+      <div><label class="ff-label">Expected pickup</label><input type="datetime-local" class="ff-input" formControlName="expected_pickup_at" /></div>
+      <div><label class="ff-label">Expected delivery</label><input type="datetime-local" class="ff-input" formControlName="expected_delivery_at" /></div>
+      <div class="sm:col-span-2"><label class="ff-label">Special instructions</label><textarea class="ff-input" rows="2" formControlName="special_instructions"></textarea></div>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create shipment' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

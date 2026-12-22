@@ -1,0 +1,80 @@
+<app-page-header title="Fuel Management" subtitle="Fuel purchases, consumption trends and efficiency per vehicle.">
+  <button class="ff-btn-primary" type="button" (click)="openCreate()">
+    <span class="material-symbols-outlined !text-[18px]">local_gas_station</span> Record fuel
+  </button>
+</app-page-header>
+
+<div class="mb-3 grid gap-3 lg:grid-cols-3">
+  <div class="ff-card p-4 lg:col-span-2">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-bold text-slate-800">Monthly fuel cost</h2>
+      <span class="text-xs text-slate-400">{{ monthly().length }} months</span>
+    </div>
+    <div class="mt-2"><app-chart type="bar" [labels]="chart().labels" [datasets]="chart().datasets" height="180px" /></div>
+  </div>
+  <div class="ff-card p-4">
+    <h2 class="text-sm font-bold text-slate-800">Efficiency calculator</h2>
+    <p class="mt-1 text-[11px] text-slate-400">Mileage is only calculated when valid odometer and fuel data exist.</p>
+    <select class="ff-input mt-2" [value]="efficiencyVehicle()" (change)="efficiencyVehicle.set($any($event.target).value); checkEfficiency()">
+      <option value="">Select vehicle</option>
+      @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+    </select>
+    @if (efficiency(); as e) {
+      <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div class="rounded bg-slate-50 p-2"><p class="text-slate-400">Distance</p><p class="font-bold">{{ e.distance_km }} km</p></div>
+        <div class="rounded bg-slate-50 p-2"><p class="text-slate-400">Fuel</p><p class="font-bold">{{ e.fuel_liters }} L</p></div>
+        <div class="rounded bg-slate-50 p-2"><p class="text-slate-400">Cost</p><p class="font-bold">{{ e.fuel_cost | currency }}</p></div>
+        <div class="rounded bg-emerald-50 p-2"><p class="text-emerald-600">Mileage</p><p class="font-bold text-emerald-700">{{ e.km_per_liter ?? '–' }} km/L</p></div>
+      </div>
+    }
+  </div>
+</div>
+
+<div class="ff-card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+    <select class="ff-input !w-auto" [value]="vehicleFilter()" (change)="vehicleFilter.set($any($event.target).value); page.set(1); load()">
+      <option value="">All vehicles</option>
+      @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+    </select>
+  </div>
+  <app-data-table [columns]="columns" [rows]="$any(rows())" [loading]="loading()" emptyTitle="No fuel records" />
+  <app-pagination [page]="page()" [pages]="pages()" [total]="total()" [pageSize]="pageSize()" (pageChange)="page.set($event); load()" (pageSizeChange)="pageSize.set($event); page.set(1); load()" />
+</div>
+
+<ng-template #fuelForm>
+  <div class="p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900">Record fuel purchase</h2>
+      <button class="ff-btn-ghost !px-2" type="button" (click)="closeDialog()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+      <div>
+        <label class="ff-label">Vehicle</label>
+        <select class="ff-input" formControlName="vehicle_id">
+          <option value="">Select vehicle</option>
+          @for (vehicle of refs.vehicles(); track vehicle.id) { <option [value]="vehicle.id">{{ vehicle.registration_number }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="ff-label">Driver (optional)</label>
+        <select class="ff-input" formControlName="driver_id">
+          <option value="">No driver</option>
+          @for (driver of refs.drivers(); track driver.id) { <option [value]="driver.id">{{ driver.full_name }}</option> }
+        </select>
+      </div>
+      <div><label class="ff-label">Quantity (liters)</label><input type="number" step="0.001" class="ff-input" formControlName="quantity" /></div>
+      <div><label class="ff-label">Unit price</label><input type="number" step="0.001" class="ff-input" formControlName="unit_price" /></div>
+      <div><label class="ff-label">Odometer (km)</label><input type="number" class="ff-input" formControlName="odometer" /></div>
+      <div><label class="ff-label">Station</label><input class="ff-input" formControlName="station_name" /></div>
+      <div class="sm:col-span-2"><label class="ff-label">Filled at</label><input type="datetime-local" class="ff-input" formControlName="filled_at" /></div>
+      <p class="text-xs text-slate-500 sm:col-span-2">
+        Estimated total:
+        <strong>{{ form.controls.quantity.value * form.controls.unit_price.value | currency }}</strong>
+      </p>
+      <div class="flex justify-end gap-2 sm:col-span-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save fuel record' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

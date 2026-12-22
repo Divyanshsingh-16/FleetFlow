@@ -449,3 +449,27 @@ export interface AuditLog {
   request_id?: string | null;
   created_at: string;
 }
+
+export interface VehicleDocument {
+  id: string;
+  vehicle_id: string;
+  document_type: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  expires_at?: string | null;
+  uploaded_by?: string | null;
+  created_at: string;
+}
+
+export interface DriverDocument {
+  id: string;
+  driver_id: string;
+  document_type: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  expires_at?: string | null;
+  uploaded_by?: string | null;
+  created_at: string;
+}

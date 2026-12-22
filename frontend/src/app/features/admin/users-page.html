@@ -1,0 +1,94 @@
+<app-page-header title="Users" subtitle="Company members, roles and access.">
+  @if (auth.can('users:manage')) {
+    <button class="ff-btn-primary" type="button" (click)="openInvite()"><span class="material-symbols-outlined !text-[18px]">person_add</span> Invite user</button>
+  }
+</app-page-header>
+
+@if (lastInvite(); as invite) {
+  <div class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900">
+    <p class="font-semibold">{{ invite.email }} was invited.</p>
+    @if (invite.activation_token) {
+      <p class="mt-1">Activation token (development only, share securely): <code class="break-all rounded bg-white/70 px-1 py-0.5">{{ invite.activation_token }}</code></p>
+    } @else {
+      <p class="mt-1">An activation email will be sent when email delivery is configured.</p>
+    }
+  </div>
+}
+
+<div class="ff-card overflow-hidden">
+  <app-data-table [columns]="columns" [rows]="$any(rows())" [loading]="loading()" [cell]="cellTemplate" [actions]="actionTemplate" emptyTitle="No users" />
+</div>
+
+<ng-template #cellTemplate let-membership let-value="value" let-column="column">
+  @switch (column.key) {
+    @case ('user') {
+      <div>
+        <p class="font-semibold text-slate-800">{{ membership.user.full_name }} @if (membership.is_owner) { <span class="ff-chip bg-navy-50 text-navy-700">owner</span> }</p>
+        <p class="text-[11px] text-slate-400">{{ membership.user.email }}</p>
+      </div>
+    }
+    @case ('roles') {
+      <div class="flex flex-wrap gap-1">
+        @for (role of membership.roles; track role.id) { <span class="ff-chip bg-slate-100 text-slate-600">{{ role.name }}</span> }
+      </div>
+    }
+    @case ('status') { <app-status-badge [status]="membership.user.is_active ? membership.status : 'suspended'" /> }
+    @case ('created_at') { <span class="text-xs text-slate-500">{{ $any(membership)['created_at'] | date: 'mediumDate' }}</span> }
+    @default { {{ value ?? '–' }} }
+  }
+</ng-template>
+
+<ng-template #actionTemplate let-membership>
+  @if (auth.can('users:manage')) {
+    <div class="flex justify-end gap-1">
+      <button class="ff-btn-ghost !px-2 !py-1" type="button" title="Edit" (click)="openEdit(membership)"><span class="material-symbols-outlined !text-[18px]">edit</span></button>
+      <button class="ff-btn-ghost !px-2 !py-1 !text-red-600" type="button" title="Remove" (click)="remove(membership)"><span class="material-symbols-outlined !text-[18px]">person_remove</span></button>
+    </div>
+  }
+</ng-template>
+
+<ng-template #inviteDialog>
+  <div class="p-5">
+    <h2 class="text-lg font-bold text-slate-900">Invite a user</h2>
+    <form class="mt-3 space-y-3" [formGroup]="inviteForm" (ngSubmit)="invite()">
+      <div><label class="ff-label">Full name</label><input class="ff-input" formControlName="full_name" /></div>
+      <div><label class="ff-label">Email</label><input type="email" class="ff-input" formControlName="email" /></div>
+      <div><label class="ff-label">Phone</label><input class="ff-input" formControlName="phone" /></div>
+      <div>
+        <label class="ff-label">Roles</label>
+        <div class="flex flex-wrap gap-1.5">
+          @for (role of assignableRoles(); track role.id) {
+            <button type="button" class="ff-chip ring-1" [class]="inviteForm.controls.role_codes.value.includes(role.code) ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-slate-600 ring-slate-200'" (click)="toggleRole('invite', role.code)">{{ role.name }}</button>
+          }
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">Send invite</button>
+      </div>
+    </form>
+  </div>
+</ng-template>
+
+<ng-template #editDialog>
+  <div class="p-5">
+    <h2 class="text-lg font-bold text-slate-900">Edit {{ editing()?.user?.full_name }}</h2>
+    <form class="mt-3 space-y-3" [formGroup]="editForm" (ngSubmit)="saveEdit()">
+      <div><label class="ff-label">Full name</label><input class="ff-input" formControlName="full_name" /></div>
+      <div><label class="ff-label">Phone</label><input class="ff-input" formControlName="phone" /></div>
+      <label class="flex items-center gap-2 text-xs"><input type="checkbox" formControlName="is_active" /> Account active</label>
+      <div>
+        <label class="ff-label">Roles</label>
+        <div class="flex flex-wrap gap-1.5">
+          @for (role of assignableRoles(); track role.id) {
+            <button type="button" class="ff-chip ring-1" [class]="editForm.controls.role_codes.value.includes(role.code) ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-slate-600 ring-slate-200'" (click)="toggleRole('edit', role.code)">{{ role.name }}</button>
+          }
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button class="ff-btn-secondary" type="button" (click)="closeDialog()">Cancel</button>
+        <button class="ff-btn-primary" type="submit" [disabled]="saving()">Save changes</button>
+      </div>
+    </form>
+  </div>
+</ng-template>
