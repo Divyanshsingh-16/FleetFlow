@@ -1,0 +1,122 @@
+<div class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+  <!-- brand panel -->
+  <section class="relative hidden overflow-hidden bg-navy-900 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+    <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-2xl"></div>
+    <div class="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-brand-500/10 blur-2xl"></div>
+    <div class="relative flex items-center gap-3">
+      <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500">
+        <span class="material-symbols-outlined !text-[24px]">local_shipping</span>
+      </span>
+      <div>
+        <p class="text-lg font-extrabold tracking-tight">FleetFlow</p>
+        <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400">Logistics Cloud</p>
+      </div>
+    </div>
+    <div class="relative max-w-lg">
+      <h2 class="text-4xl font-extrabold leading-tight tracking-tight">
+        Every vehicle, driver and delivery in one command center.
+      </h2>
+      <p class="mt-4 text-sm leading-6 text-slate-300">
+        Multi-tenant fleet operations with dispatch boards, live GPS tracking, maintenance,
+        fuel, expenses, delivery proof and analytics.
+      </p>
+      <div class="mt-8 grid grid-cols-2 gap-3 text-xs text-slate-300">
+        <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2"><span class="material-symbols-outlined !text-[18px] text-emerald-400">check_circle</span> Tenant-isolated data</div>
+        <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2"><span class="material-symbols-outlined !text-[18px] text-emerald-400">check_circle</span> Real-time tracking</div>
+        <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2"><span class="material-symbols-outlined !text-[18px] text-emerald-400">check_circle</span> Role-based access</div>
+        <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2"><span class="material-symbols-outlined !text-[18px] text-emerald-400">check_circle</span> Operational analytics</div>
+      </div>
+    </div>
+    <p class="relative text-[11px] text-slate-500">© {{ year }} FleetFlow. Built for logistics teams.</p>
+  </section>
+
+  <!-- form panel -->
+  <section class="flex items-center justify-center bg-slate-50 px-5 py-10">
+    <div class="w-full max-w-md">
+      <div class="mb-8 flex items-center gap-2 lg:hidden">
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-navy-900 text-white"><span class="material-symbols-outlined !text-[20px]">local_shipping</span></span>
+        <span class="text-lg font-extrabold text-navy-900">FleetFlow</span>
+      </div>
+      <div class="ff-card p-6 sm:p-8">
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">{{ heading }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ subheading }}</p>
+
+        @if (error()) {
+          <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ error() }}</div>
+        }
+        @if (info()) {
+          <div class="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">{{ info() }}</div>
+        }
+
+        <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
+          @if (mode === 'register') {
+            <div>
+              <label class="ff-label" for="company_name">Company name</label>
+              <input id="company_name" class="ff-input" formControlName="company_name" placeholder="Acme Logistics" />
+            </div>
+            <div>
+              <label class="ff-label" for="full_name">Your full name</label>
+              <input id="full_name" class="ff-input" formControlName="full_name" placeholder="Jordan Lee" />
+            </div>
+          }
+          @if (mode !== 'reset' && mode !== 'activate') {
+            <div>
+              <label class="ff-label" for="email">Work email</label>
+              <input id="email" type="email" class="ff-input" formControlName="email" placeholder="you@company.com" autocomplete="email" />
+            </div>
+          }
+          @if (mode === 'reset' || mode === 'activate') {
+            <div>
+              <label class="ff-label" for="token">Token</label>
+              <input id="token" class="ff-input font-mono text-xs" formControlName="token" placeholder="Paste your token" />
+            </div>
+          }
+          @if (mode !== 'forgot') {
+            <div>
+              <label class="ff-label" for="password">{{ mode === 'reset' || mode === 'activate' ? 'New password' : 'Password' }}</label>
+              <input
+                id="password"
+                type="password"
+                class="ff-input"
+                [formControlName]="'password'"
+                placeholder="••••••••"
+                [attr.autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
+              />
+              @if (mode !== 'login') {
+                <p class="mt-1 text-[10px] text-slate-400">At least 8 characters, with a letter and a number.</p>
+              }
+            </div>
+          }
+
+          <button class="ff-btn-primary w-full" type="submit" [disabled]="loading()">
+            @if (loading()) {
+              <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+            }
+            {{
+              mode === 'login' ? 'Sign in' :
+              mode === 'register' ? 'Create workspace' :
+              mode === 'forgot' ? 'Send reset instructions' :
+              mode === 'reset' ? 'Update password' : 'Activate account'
+            }}
+          </button>
+        </form>
+
+        <div class="mt-5 space-y-1 text-center text-xs text-slate-500">
+          @if (mode === 'login') {
+            <p>New to FleetFlow? <a class="font-semibold text-brand-600 hover:underline" routerLink="/register">Create a company workspace</a></p>
+            <p><a class="hover:underline" routerLink="/forgot-password">Forgot your password?</a></p>
+          } @else {
+            <p>Already have an account? <a class="font-semibold text-brand-600 hover:underline" routerLink="/login">Sign in</a></p>
+          }
+        </div>
+      </div>
+
+      @if (isDev && mode === 'login') {
+        <div class="mt-4 rounded-lg border border-dashed border-slate-300 bg-white/60 px-4 py-3 text-[11px] text-slate-500">
+          <p class="font-semibold text-slate-600">Development demo (seeded data)</p>
+          <p class="mt-1">admin&#64;acme.demo · Demo1234! — dispatcher&#64;acme.demo, driver&#64;acme.demo, customer&#64;acme.demo share the same password.</p>
+        </div>
+      }
+    </div>
+  </section>
+</div>

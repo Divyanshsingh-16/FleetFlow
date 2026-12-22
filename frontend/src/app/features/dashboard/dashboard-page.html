@@ -1,0 +1,141 @@
+<app-page-header title="Dashboard" subtitle="Live operational overview for your fleet and deliveries.">
+  <label class="flex items-center gap-1.5 text-xs text-slate-500">
+    From
+    <input type="date" class="ff-input !w-auto !py-1.5" [value]="dateFrom()" (change)="dateFrom.set($any($event.target).value); load()" />
+  </label>
+  <label class="flex items-center gap-1.5 text-xs text-slate-500">
+    To
+    <input type="date" class="ff-input !w-auto !py-1.5" [value]="dateTo()" (change)="dateTo.set($any($event.target).value); load()" />
+  </label>
+  <button class="ff-btn-secondary" type="button" (click)="dateFrom.set(''); dateTo.set(''); load()">
+    <span class="material-symbols-outlined !text-[18px]">restart_alt</span> Reset
+  </button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+  @for (kpi of kpis(); track kpi.label) {
+    <app-stat-card [label]="kpi.label" [value]="kpi.value" [icon]="kpi.icon" [tone]="kpi.tone" [loading]="loading()" />
+  }
+</div>
+
+<div class="mt-4 grid gap-4 xl:grid-cols-3">
+  <div class="ff-card xl:col-span-2">
+    <div class="ff-card-header">
+      <h2 class="text-sm font-bold text-slate-800">Shipment trends</h2>
+      <span class="text-xs text-slate-400">Created vs delivered</span>
+    </div>
+    <div class="p-4">
+      <app-chart type="line" [labels]="shipmentTrend().labels" [datasets]="shipmentTrend().datasets" height="240px" />
+    </div>
+  </div>
+  <div class="ff-card">
+    <div class="ff-card-header">
+      <h2 class="text-sm font-bold text-slate-800">Fleet utilization</h2>
+      <span class="text-xs text-slate-400">{{ data()?.kpis?.fleet_utilization ?? 0 }}%</span>
+    </div>
+    <div class="p-4">
+      <app-chart type="doughnut" [labels]="utilization().labels" [datasets]="utilization().datasets" height="240px" />
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <div class="ff-card">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Fuel consumption</h2></div>
+    <div class="p-4"><app-chart type="bar" [labels]="fuelChart().labels" [datasets]="fuelChart().datasets" height="210px" /></div>
+  </div>
+  <div class="ff-card">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Monthly operating expenses</h2></div>
+    <div class="p-4"><app-chart type="line" [labels]="expenseChart().labels" [datasets]="expenseChart().datasets" height="210px" /></div>
+  </div>
+  <div class="ff-card">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Driver performance</h2></div>
+    <div class="p-4"><app-chart type="bar" [labels]="driverChart().labels" [datasets]="driverChart().datasets" height="210px" /></div>
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 xl:grid-cols-3">
+  <div class="ff-card overflow-hidden xl:col-span-2">
+    <div class="ff-card-header">
+      <h2 class="text-sm font-bold text-slate-800">Live fleet map</h2>
+      <a routerLink="/tracking" class="text-xs font-semibold text-brand-600 hover:underline">Open live tracking</a>
+    </div>
+    <div class="p-3">
+      <app-map [markers]="mapMarkers()" height="330px" />
+    </div>
+  </div>
+  <div class="ff-card">
+    <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Active trips</h2></div>
+    <div class="divide-y divide-slate-100">
+      @for (trip of data()?.active_trips ?? []; track $any(trip)['id']) {
+        <div class="flex items-center justify-between gap-2 px-4 py-3">
+          <div>
+            <p class="text-xs font-bold text-slate-800">{{ $any(trip)['trip_number'] }}</p>
+            <p class="text-[11px] text-slate-500">{{ $any(trip)['vehicle'] }} · {{ $any(trip)['driver'] }}</p>
+          </div>
+          <span class="text-[10px] text-slate-400">→ {{ $any(trip)['destination'] }}</span>
+        </div>
+      } @empty {
+        <p class="px-4 py-6 text-center text-xs text-slate-400">No active trips</p>
+      }
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 xl:grid-cols-3">
+  <div class="ff-card overflow-hidden xl:col-span-2">
+    <div class="ff-card-header">
+      <h2 class="text-sm font-bold text-slate-800">Recent shipments</h2>
+      <a routerLink="/shipments" class="text-xs font-semibold text-brand-600 hover:underline">View all</a>
+    </div>
+    <app-data-table [columns]="shipmentColumns" [rows]="$any(data()?.recent_shipments ?? [])" emptyTitle="No shipments yet" />
+  </div>
+  <div class="space-y-4">
+    <div class="ff-card">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Upcoming maintenance</h2></div>
+      <div class="divide-y divide-slate-100">
+        @for (record of data()?.upcoming_maintenance ?? []; track $any(record)['id']) {
+          <div class="px-4 py-2.5">
+            <p class="text-xs font-semibold text-slate-700">{{ $any(record)['service_type'] }}</p>
+            <p class="text-[11px] text-slate-500">Due {{ $any(record)['next_service_date'] }}</p>
+          </div>
+        } @empty {
+          <p class="px-4 py-5 text-center text-xs text-slate-400">Nothing scheduled</p>
+        }
+      </div>
+    </div>
+    <div class="ff-card">
+      <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Expiring documents</h2></div>
+      <div class="divide-y divide-slate-100">
+        @for (doc of (data()?.expiring_documents ?? []).slice(0, 6); track $any(doc)['expires_on'] + $any(doc)['document']) {
+          <div class="flex items-center justify-between px-4 py-2.5">
+            <div>
+              <p class="text-xs font-semibold text-slate-700">{{ $any(doc)['driver_name'] || $any(doc)['registration_number'] }}</p>
+              <p class="text-[11px] capitalize text-slate-500">{{ $any(doc)['document'] }}</p>
+            </div>
+            <span class="text-[11px] font-semibold" [class]="$any(doc)['days_left'] < 0 ? 'text-red-600' : 'text-amber-600'">
+              {{ $any(doc)['expires_on'] }}
+            </span>
+          </div>
+        } @empty {
+          <p class="px-4 py-5 text-center text-xs text-slate-400">All documents are valid</p>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 ff-card">
+  <div class="ff-card-header"><h2 class="text-sm font-bold text-slate-800">Top drivers</h2></div>
+  <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+    @for (driver of topDrivers(); track driver.driver_id) {
+      <div class="rounded-lg border border-slate-100 bg-slate-50/50 p-3">
+        <p class="truncate text-xs font-bold text-slate-800">{{ driver.full_name }}</p>
+        <p class="mt-1 text-lg font-extrabold text-navy-900">{{ driver.deliveries_completed }}</p>
+        <p class="text-[10px] uppercase tracking-wide text-slate-400">deliveries · {{ driver.success_rate }}% success</p>
+      </div>
+    } @empty {
+      <p class="col-span-full py-3 text-center text-xs text-slate-400">No driver activity in this period</p>
+    }
+  </div>
+</div>
