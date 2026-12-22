@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from app.gps.base import GpsProvider
 from app.gps.providers import HttpDeviceProvider, SimulatorProvider
 

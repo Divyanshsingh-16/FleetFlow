@@ -1,11 +1,12 @@
+from __future__ import annotations
+
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.core.context import RequestContext
-from app.core.exceptions import ConflictError, ForbiddenError, UnauthorizedError, ValidationError
+from app.core.exceptions import ForbiddenError, UnauthorizedError, ValidationError
 from app.core.security import generate_opaque_token, hash_password, hash_token, verify_password
 
 
@@ -37,7 +38,7 @@ def validate_password(password: str) -> None:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def authenticate_password(user, password: str) -> None:

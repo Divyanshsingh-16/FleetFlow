@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, UploadFile, File
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_company

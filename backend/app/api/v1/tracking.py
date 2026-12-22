@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
@@ -7,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_context, require_company
 from app.core.config import settings
 from app.core.context import RequestContext
-from app.core.database import get_db, SessionLocal
+from app.core.database import SessionLocal, get_db
 from app.core.exceptions import UnauthorizedError
 from app.core.pagination import Page, PageParams
 from app.core.realtime import tracking_hub

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -8,7 +10,6 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
-    JSON,
     Numeric,
     String,
     Text,
@@ -50,7 +51,7 @@ class Vehicle(IdTimestampMixin, CompanyScopedMixin, ArchivedMixin, Base):
     status: Mapped[str] = mapped_column(String(30), default="available", nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
 
-    documents: Mapped[list["VehicleDocument"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    documents: Mapped[list[VehicleDocument]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
 
 
 class VehicleDocument(IdTimestampMixin, CompanyScopedMixin, Base):
@@ -66,7 +67,7 @@ class VehicleDocument(IdTimestampMixin, CompanyScopedMixin, Base):
     expires_at: Mapped[date | None] = mapped_column(Date)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
-    vehicle: Mapped["Vehicle"] = relationship(back_populates="documents")
+    vehicle: Mapped[Vehicle] = relationship(back_populates="documents")
 
 
 class Driver(IdTimestampMixin, CompanyScopedMixin, ArchivedMixin, Base):
@@ -90,7 +91,7 @@ class Driver(IdTimestampMixin, CompanyScopedMixin, ArchivedMixin, Base):
     status: Mapped[str] = mapped_column(String(30), default="available", nullable=False)
     profile_image_path: Mapped[str | None] = mapped_column(String(500))
 
-    documents: Mapped[list["DriverDocument"]] = relationship(back_populates="driver", cascade="all, delete-orphan")
+    documents: Mapped[list[DriverDocument]] = relationship(back_populates="driver", cascade="all, delete-orphan")
 
 
 class DriverDocument(IdTimestampMixin, CompanyScopedMixin, Base):
@@ -105,7 +106,7 @@ class DriverDocument(IdTimestampMixin, CompanyScopedMixin, Base):
     expires_at: Mapped[date | None] = mapped_column(Date)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
-    driver: Mapped["Driver"] = relationship(back_populates="documents")
+    driver: Mapped[Driver] = relationship(back_populates="documents")
 
 
 class MaintenanceVendor(IdTimestampMixin, CompanyScopedMixin, Base):

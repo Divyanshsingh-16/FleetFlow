@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -5,7 +7,12 @@ from app.api.deps import require_company
 from app.core.context import RequestContext
 from app.core.database import get_db
 from app.core.pagination import Page, PageParams
-from app.schemas.notifications import NotificationOut, NotificationPreferenceIn, NotificationPreferenceOut, NotificationReadRequest
+from app.schemas.notifications import (
+    NotificationOut,
+    NotificationPreferenceIn,
+    NotificationPreferenceOut,
+    NotificationReadRequest,
+)
 from app.services.notification import NotificationService
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])

@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import logging
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from app.core.config import settings
 from app.core.database import SessionLocal
@@ -79,7 +81,7 @@ def check_maintenance_due() -> dict:
 def check_offline_devices() -> dict:
     from sqlalchemy import select
 
-    threshold = datetime.now(timezone.utc) - timedelta(seconds=settings.gps_offline_threshold_seconds)
+    threshold = datetime.now(UTC) - timedelta(seconds=settings.gps_offline_threshold_seconds)
     updated = 0
     with SessionLocal() as db:
         devices = db.execute(
@@ -101,7 +103,7 @@ def check_offline_devices() -> dict:
 
 @celery_app.task(name="app.workers.tasks.purge_gps_locations")
 def purge_gps_locations() -> dict:
-    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.gps_retention_days)
+    cutoff = datetime.now(UTC) - timedelta(days=settings.gps_retention_days)
     with SessionLocal() as db:
         deleted = db.query(GpsLocation).filter(GpsLocation.recorded_at < cutoff).delete(synchronize_session=False)
         db.commit()

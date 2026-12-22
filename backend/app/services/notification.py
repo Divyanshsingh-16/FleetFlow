@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -104,7 +106,7 @@ def _push_realtime(company_id: uuid.UUID, notifications: list[Notification]) -> 
                         "type": notification.type,
                         "title": notification.title,
                         "body": notification.body,
-                        "created_at": datetime.now(timezone.utc).isoformat(),
+                        "created_at": datetime.now(UTC).isoformat(),
                     },
                 },
             )
@@ -150,7 +152,7 @@ class NotificationService:
         if ids:
             stmt = stmt.where(Notification.id.in_(ids))
         rows = list(self.db.execute(stmt).scalars())
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for row in rows:
             row.read_at = now
         self.db.commit()

@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 import hashlib
 import math
 import threading
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -17,8 +19,8 @@ from app.core.pagination import PageParams
 from app.core.rate_limit import rate_limiter
 from app.core.security import constant_time_compare, generate_opaque_token, hash_token, utcnow
 from app.gps.base import NormalizedLocation
-from app.models.fleet import Driver, Vehicle
-from app.models.logistics import Trip, TripShipment, TripStop
+from app.models.fleet import Vehicle
+from app.models.logistics import Trip, TripStop
 from app.models.tracking import Geofence, GeofenceEvent, GpsDevice, GpsLocation
 from app.repositories.fleet import DriverRepository, VehicleRepository
 from app.repositories.logistics import TripRepository
@@ -347,7 +349,7 @@ class TrackingService:
         driver_names = {
             d.id: d.full_name for d in self.db.execute(self.drivers.scoped()).scalars().all()
         }
-        latest_by_vehicle = {l.vehicle_id: l for l in latest}
+        latest_by_vehicle = {loc.vehicle_id: loc for loc in latest}
         rows: list[dict] = []
         for vehicle in vehicles.values():
             loc = latest_by_vehicle.get(vehicle.id)

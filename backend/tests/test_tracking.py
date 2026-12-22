@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import time
-import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
@@ -15,7 +16,7 @@ from tests.conftest import (
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _create_device(client, admin, vehicle_id):
@@ -70,7 +71,7 @@ def test_ingest_validation(client, admin):
     device = _create_device(client, admin, vehicle["id"])
     headers = {"X-Device-Serial": device["serial_number"], "X-Device-Secret": device["device_secret"]}
     assert client.post("/api/v1/tracking/ingest", headers=headers, json={"latitude": 200, "longitude": 0, "recorded_at": _now()}).status_code == 422
-    future = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    future = (datetime.now(UTC) + timedelta(hours=2)).isoformat()
     assert client.post("/api/v1/tracking/ingest", headers=headers, json={"latitude": 10, "longitude": 10, "recorded_at": future}).status_code == 422
     naive = "2026-01-01T10:00:00"
     assert client.post("/api/v1/tracking/ingest", headers=headers, json={"latitude": 10, "longitude": 10, "recorded_at": naive}).status_code == 422

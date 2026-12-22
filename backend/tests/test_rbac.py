@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from tests.conftest import create_customer, create_shipment, create_vehicle, invite_user
 
 
@@ -31,7 +33,7 @@ def test_customer_cannot_create_staff_shipment(client, admin, customer_user):
 
 
 def test_customer_portal_request_and_visibility(client, admin, customer_user):
-    customer = create_customer(client, admin, user_id=customer_user["user_id"])
+    create_customer(client, admin, user_id=customer_user["user_id"])
     response = client.post(
         "/api/v1/shipments/portal/requests",
         headers=customer_user["headers"],
@@ -54,7 +56,7 @@ def test_customer_portal_request_and_visibility(client, admin, customer_user):
 
 
 def test_driver_only_sees_own_trips(client, admin, driver_user, db):
-    from tests.conftest import create_driver, create_trip, create_customer, create_shipment
+    from tests.conftest import create_customer, create_driver, create_trip
 
     driver = create_driver(client, admin, user_id=driver_user["user_id"], full_name="Drew Driver")
     other_driver = create_driver(client, admin, full_name="Other Driver")

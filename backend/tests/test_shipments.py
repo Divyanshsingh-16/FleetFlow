@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 
 from tests.conftest import create_customer, create_shipment
@@ -30,8 +32,8 @@ def test_shipment_update_locked_after_pickup(client, admin):
     response = client.patch(f"/api/v1/shipments/{shipment['id']}", headers=admin["headers"], json={"priority": "high"})
     assert response.status_code == 200
     # Force a later status directly in the database for this check.
-    from app.models.logistics import Shipment
     from app.core.database import SessionLocal
+    from app.models.logistics import Shipment
 
     with SessionLocal() as db:
         row = db.get(Shipment, uuid.UUID(shipment["id"]))

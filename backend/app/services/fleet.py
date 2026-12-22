@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import date
 
@@ -5,7 +7,7 @@ from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.context import RequestContext
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.core.files import save_upload
 from app.core.pagination import PageParams
 from app.models.fleet import Driver, DriverDocument, Vehicle, VehicleDocument

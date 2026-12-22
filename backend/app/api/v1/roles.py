@@ -1,12 +1,14 @@
+from __future__ import annotations
+
 import uuid
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_company, get_context
+from app.api.deps import get_context, require_company
 from app.core.context import RequestContext
 from app.core.database import get_db
-from app.schemas.company import PermissionOut, RoleCreate, RoleOut, RoleUpdate, RoleWithPermissions
+from app.schemas.company import PermissionOut, RoleCreate, RoleUpdate, RoleWithPermissions
 from app.services.company import RoleService
 
 router = APIRouter(prefix="/roles", tags=["roles"])

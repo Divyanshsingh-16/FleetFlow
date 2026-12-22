@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import timedelta
 
@@ -14,7 +16,7 @@ from app.core.security import (
     utcnow,
     verify_password,
 )
-from app.models.tenancy import AuthToken, Company, CompanyMembership, RefreshToken, Role, User
+from app.models.tenancy import AuthToken, Company, CompanyMembership, RefreshToken, User
 from app.repositories.tenancy import (
     AuthTokenRepository,
     CompanyRepository,
@@ -28,15 +30,15 @@ from app.schemas.auth import (
     ActivateAccountRequest,
     ForgotPasswordRequest,
     LoginRequest,
-    MeResponse,
     MembershipSummary,
+    MeResponse,
     RegisterCompanyRequest,
     ResetPasswordRequest,
     SwitchCompanyRequest,
     TokenPair,
     UserSummary,
 )
-from app.services.common import ensure_company_active, hash_new_password, unique_slug, validate_password, utcnow as now
+from app.services.common import ensure_company_active, unique_slug, validate_password
 from app.services.email import send_email
 
 PASSWORD_RESET = "password_reset"

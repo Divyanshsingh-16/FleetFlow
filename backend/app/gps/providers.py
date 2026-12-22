@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+from __future__ import annotations
 
-from app.gps.base import GpsProvider, NormalizedLocation
+from datetime import UTC, datetime
+
 from app.core.exceptions import ValidationError
+from app.gps.base import GpsProvider, NormalizedLocation
 
 
 class HttpDeviceProvider(GpsProvider):
@@ -49,7 +51,7 @@ class SimulatorProvider(GpsProvider):
         return False  # simulator is triggered through the authenticated app UI, not a webhook
 
     def parse(self, payload: dict) -> list[NormalizedLocation]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return [
             NormalizedLocation(
                 latitude=float(payload["latitude"]),

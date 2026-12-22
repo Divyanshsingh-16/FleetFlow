@@ -1,15 +1,17 @@
+from __future__ import annotations
+
 import uuid
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.context import RequestContext
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import ValidationError
 from app.core.files import save_upload
 from app.core.pagination import PageParams
-from app.models.fleet import Expense, FuelRecord, MaintenanceRecord, MaintenanceVendor, Vehicle
+from app.models.fleet import Expense, FuelRecord, MaintenanceRecord, MaintenanceVendor
 from app.repositories.fleet import (
     ExpenseRepository,
     FuelRepository,

@@ -1,15 +1,16 @@
+from __future__ import annotations
+
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
-    Date,
     DateTime,
     Float,
     ForeignKey,
     Index,
-    JSON,
     Numeric,
     String,
     Text,
@@ -72,8 +73,8 @@ class Shipment(IdTimestampMixin, CompanyScopedMixin, Base):
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
-    customer: Mapped["Customer"] = relationship(lazy="joined")
-    status_history: Mapped[list["ShipmentStatusHistory"]] = relationship(back_populates="shipment", cascade="all, delete-orphan")
+    customer: Mapped[Customer] = relationship(lazy="joined")
+    status_history: Mapped[list[ShipmentStatusHistory]] = relationship(back_populates="shipment", cascade="all, delete-orphan")
 
 
 class ShipmentStatusHistory(IdTimestampMixin, Base):
@@ -86,7 +87,7 @@ class ShipmentStatusHistory(IdTimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
-    shipment: Mapped["Shipment"] = relationship(back_populates="status_history")
+    shipment: Mapped[Shipment] = relationship(back_populates="status_history")
 
 
 class Trip(IdTimestampMixin, CompanyScopedMixin, Base):
@@ -119,10 +120,10 @@ class Trip(IdTimestampMixin, CompanyScopedMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
-    vehicle: Mapped["Vehicle | None"] = relationship(lazy="joined")  # noqa: F821
-    driver: Mapped["Driver | None"] = relationship(lazy="joined")  # noqa: F821
-    stops: Mapped[list["TripStop"]] = relationship(back_populates="trip", cascade="all, delete-orphan", order_by="TripStop.sequence")
-    shipment_links: Mapped[list["TripShipment"]] = relationship(back_populates="trip", cascade="all, delete-orphan")
+    vehicle: Mapped[Vehicle | None] = relationship(lazy="joined")  # noqa: F821
+    driver: Mapped[Driver | None] = relationship(lazy="joined")  # noqa: F821
+    stops: Mapped[list[TripStop]] = relationship(back_populates="trip", cascade="all, delete-orphan", order_by="TripStop.sequence")
+    shipment_links: Mapped[list[TripShipment]] = relationship(back_populates="trip", cascade="all, delete-orphan")
 
 
 class TripShipment(IdTimestampMixin, Base):
@@ -133,8 +134,8 @@ class TripShipment(IdTimestampMixin, Base):
     shipment_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("shipments.id", ondelete="CASCADE"), nullable=False)
     stop_order: Mapped[int] = mapped_column(default=0, nullable=False)
 
-    trip: Mapped["Trip"] = relationship(back_populates="shipment_links")
-    shipment: Mapped["Shipment"] = relationship(lazy="joined")
+    trip: Mapped[Trip] = relationship(back_populates="shipment_links")
+    shipment: Mapped[Shipment] = relationship(lazy="joined")
 
 
 class TripStop(IdTimestampMixin, Base):
@@ -153,7 +154,7 @@ class TripStop(IdTimestampMixin, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
 
-    trip: Mapped["Trip"] = relationship(back_populates="stops")
+    trip: Mapped[Trip] = relationship(back_populates="stops")
 
 
 class DeliveryProof(IdTimestampMixin, CompanyScopedMixin, Base):

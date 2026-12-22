@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import timedelta
 
@@ -6,9 +8,9 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.context import RequestContext
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from app.core.permissions import ALL_PERMISSION_CODES, PERMISSIONS
+from app.core.permissions import PERMISSIONS
 from app.core.security import generate_opaque_token, hash_password, hash_token, utcnow
-from app.models.tenancy import AuthToken, Company, CompanyMembership, Permission, Role, User
+from app.models.tenancy import AuthToken, Company, CompanyMembership, Role, User
 from app.repositories.tenancy import (
     CompanyRepository,
     MembershipRepository,
@@ -17,22 +19,17 @@ from app.repositories.tenancy import (
     UserRepository,
 )
 from app.schemas.company import (
-    CompanyOut,
     CompanyUpdate,
     InviteResult,
-    MembershipOut,
     PermissionOut,
     PlatformCompanyUpdate,
     RoleCreate,
-    RoleOut,
     RoleUpdate,
-    RoleWithPermissions,
     UserInvite,
     UserUpdate,
 )
 from app.services.audit import record_audit
 from app.services.email import send_email
-from app.services.notification import create_notifications
 
 ACTIVATION = "activation"
 

@@ -1,17 +1,19 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
+    Column,
     DateTime,
     ForeignKey,
-    JSON,
     String,
     Table,
     Text,
     UniqueConstraint,
     Uuid,
-    Column,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -48,7 +50,7 @@ class Company(IdTimestampMixin, Base):
     logo_path: Mapped[str | None] = mapped_column(String(500))
     settings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
 
-    memberships: Mapped[list["CompanyMembership"]] = relationship(back_populates="company", cascade="all, delete-orphan")
+    memberships: Mapped[list[CompanyMembership]] = relationship(back_populates="company", cascade="all, delete-orphan")
 
 
 class CompanyMembership(IdTimestampMixin, Base):
@@ -61,9 +63,9 @@ class CompanyMembership(IdTimestampMixin, Base):
     is_owner: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     job_title: Mapped[str | None] = mapped_column(String(120))
 
-    company: Mapped["Company"] = relationship(back_populates="memberships")
-    user: Mapped["User"] = relationship(back_populates="memberships")  # noqa: F821
-    roles: Mapped[list["Role"]] = relationship(secondary=membership_roles, lazy="selectin")
+    company: Mapped[Company] = relationship(back_populates="memberships")
+    user: Mapped[User] = relationship(back_populates="memberships")  # noqa: F821
+    roles: Mapped[list[Role]] = relationship(secondary=membership_roles, lazy="selectin")
 
 
 class Role(UuidMixin, TimestampMixin, Base):
@@ -76,7 +78,7 @@ class Role(UuidMixin, TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    permissions: Mapped[list["Permission"]] = relationship(secondary=role_permissions, lazy="selectin")
+    permissions: Mapped[list[Permission]] = relationship(secondary=role_permissions, lazy="selectin")
 
 
 class Permission(UuidMixin, Base):
@@ -99,7 +101,7 @@ class User(IdTimestampMixin, Base):
     token_version: Mapped[int] = mapped_column(default=0, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    memberships: Mapped[list["CompanyMembership"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    memberships: Mapped[list[CompanyMembership]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class RefreshToken(IdTimestampMixin, Base):

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 
 # Must be set before importing the app so settings pick the test database.

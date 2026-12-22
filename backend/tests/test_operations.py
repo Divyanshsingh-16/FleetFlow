@@ -1,4 +1,6 @@
-from datetime import datetime, timezone
+from __future__ import annotations
+
+from datetime import UTC, datetime
 
 from tests.conftest import create_vehicle
 
@@ -37,13 +39,13 @@ def test_fuel_records_and_efficiency(client, admin):
     vehicle = create_vehicle(client, admin)
     first = client.post(
         "/api/v1/fuel", headers=admin["headers"],
-        json={"vehicle_id": vehicle["id"], "quantity": 20, "unit_price": 1.5, "odometer": 10000, "filled_at": datetime.now(timezone.utc).isoformat()},
+        json={"vehicle_id": vehicle["id"], "quantity": 20, "unit_price": 1.5, "odometer": 10000, "filled_at": datetime.now(UTC).isoformat()},
     )
     assert first.status_code == 201, first.text
     assert float(first.json()["total_cost"]) == 30.0
     client.post(
         "/api/v1/fuel", headers=admin["headers"],
-        json={"vehicle_id": vehicle["id"], "quantity": 20, "unit_price": 1.6, "odometer": 10500, "filled_at": datetime.now(timezone.utc).isoformat()},
+        json={"vehicle_id": vehicle["id"], "quantity": 20, "unit_price": 1.6, "odometer": 10500, "filled_at": datetime.now(UTC).isoformat()},
     )
     efficiency = client.get(f"/api/v1/fuel/efficiency/{vehicle['id']}", headers=admin["headers"]).json()
     assert efficiency["distance_km"] == 500.0

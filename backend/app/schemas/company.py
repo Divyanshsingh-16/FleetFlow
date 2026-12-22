@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 from datetime import date, datetime
-from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field
 
 from app.schemas.common import IdResponse, ORMModel
 
@@ -73,7 +74,7 @@ class MembershipOut(ORMModel):
     job_title: str | None
     created_at: datetime
     user: UserOut
-    roles: list["RoleOut"]
+    roles: list[RoleOut]
 
 
 class RoleOut(ORMModel):

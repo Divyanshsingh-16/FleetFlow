@@ -1,7 +1,8 @@
+from __future__ import annotations
+
 import base64
 import binascii
 import uuid
-from datetime import datetime
 from decimal import Decimal
 
 from fastapi import UploadFile
@@ -28,7 +29,7 @@ from app.services.audit import record_audit
 from app.services.common import next_number, utcnow
 from app.services.geo import path_distance_km
 from app.services.logistics import ShipmentService
-from app.services.notification import create_notifications, notify_permission
+from app.services.notification import create_notifications
 
 MAX_SIGNATURE_BYTES = 2 * 1024 * 1024
 

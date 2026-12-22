@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 
 from tests.conftest import auth_headers, invite_user, register_company

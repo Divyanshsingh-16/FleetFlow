@@ -1,5 +1,5 @@
-import io
-import uuid
+from __future__ import annotations
+
 from datetime import date, timedelta
 
 from tests.conftest import create_driver, create_vehicle

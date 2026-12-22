@@ -1,14 +1,14 @@
+from __future__ import annotations
+
 import uuid
 
-from app.core.security import hash_password, utcnow
+from app.core.security import hash_password
 from app.models.tenancy import CompanyMembership, User
 from tests.conftest import (
     auth_headers,
     create_customer,
     create_shipment,
     create_vehicle,
-    invite_user,
-    register_company,
 )
 
 
@@ -76,7 +76,7 @@ def test_superadmin_can_manage_platform(client, admin, db):
 
 
 def test_multi_company_membership(client, admin, db):
-    from app.models.tenancy import Company, CompanyMembership, Role
+    from app.models.tenancy import Company, Role
 
     other = Company(name="Second Employer", slug=f"second-{uuid.uuid4().hex[:6]}")
     db.add(other)

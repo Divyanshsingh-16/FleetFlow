@@ -1,13 +1,14 @@
+from __future__ import annotations
+
 import uuid
-from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.core.constants import SHIPMENT_TERMINAL_STATUSES, SHIPMENT_TRANSITIONS, ShipmentStatus
 from app.core.context import RequestContext
-from app.core.exceptions import ConflictError, ForbiddenError, InvalidTransitionError, NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, ForbiddenError, InvalidTransitionError, ValidationError
 from app.core.pagination import PageParams
-from app.models.logistics import Customer, DeliveryProof, Shipment, ShipmentStatusHistory, Trip, TripShipment
+from app.models.logistics import Customer, Shipment, ShipmentStatusHistory, TripShipment
 from app.repositories.logistics import (
     CustomerRepository,
     DeliveryProofRepository,

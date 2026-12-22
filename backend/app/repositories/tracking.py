@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.models.tracking import Geofence, GeofenceEvent, GpsDevice, GpsLocation
 from app.repositories.base import BaseRepository

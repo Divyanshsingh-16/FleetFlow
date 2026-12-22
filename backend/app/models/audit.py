@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 import uuid
 
-from sqlalchemy import ForeignKey, Index, JSON, String, Text, Uuid
+from sqlalchemy import JSON, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base

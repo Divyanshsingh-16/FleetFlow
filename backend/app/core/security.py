@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import jwt
@@ -37,7 +39,7 @@ def password_needs_rehash(hashed_password: str) -> bool:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def create_access_token(*, user_id: UUID, company_id: UUID | None, token_version: int = 0) -> str:

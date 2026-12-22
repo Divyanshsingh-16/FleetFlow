@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
@@ -10,9 +12,9 @@ from app.core.pagination import Page, PageParams
 from app.schemas.logistics import (
     DeliveryProofCreate,
     DeliveryProofOut,
+    PortalShipmentRequest,
     ShipmentCreate,
     ShipmentOut,
-    PortalShipmentRequest,
     ShipmentStatusUpdate,
     ShipmentTimeline,
     ShipmentUpdate,

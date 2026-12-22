@@ -1,15 +1,16 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geography
 from sqlalchemy import (
-    BigInteger,
+    JSON,
     Boolean,
     DateTime,
     Float,
     ForeignKey,
     Index,
-    JSON,
     String,
     Text,
     UniqueConstraint,

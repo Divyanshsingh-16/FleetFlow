@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.fleet import (

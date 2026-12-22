@@ -1,5 +1,6 @@
-import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, case, func, select
@@ -7,7 +8,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.core.context import RequestContext
-from app.models.fleet import Driver, Expense, FuelRecord, MaintenanceRecord, Vehicle
+from app.models.fleet import Driver, Expense, FuelRecord, MaintenanceRecord
 from app.models.logistics import Shipment, Trip, TripShipment
 from app.models.notifications import Notification
 from app.models.tracking import GpsLocation
@@ -19,14 +20,13 @@ from app.repositories.fleet import (
     VehicleRepository,
 )
 from app.repositories.logistics import ShipmentRepository, TripRepository
-from app.services.geo import path_distance_km
 
 
 def _range(date_from: date | None, date_to: date | None, default_days: int = 30) -> tuple[datetime, datetime]:
     date_to = date_to or date.today()
     date_from = date_from or (date_to - timedelta(days=default_days))
-    start = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
-    end = datetime.combine(date_to, time.max, tzinfo=timezone.utc)
+    start = datetime.combine(date_from, time.min, tzinfo=UTC)
+    end = datetime.combine(date_to, time.max, tzinfo=UTC)
     return start, end
 
 

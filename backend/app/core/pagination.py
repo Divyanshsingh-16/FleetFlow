@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from math import ceil
 from typing import Generic, TypeVar
@@ -25,7 +27,7 @@ class Page(BaseModel, Generic[T]):
     pages: int
 
     @classmethod
-    def create(cls, items: list[T], total: int, params: PageParams) -> "Page[T]":
+    def create(cls, items: list[T], total: int, params: PageParams) -> Page[T]:
         return cls(
             items=items,
             total=total,

@@ -8,10 +8,11 @@ Usage:
     python -m app.seed            # create demo data if missing
     python -m app.seed --reset    # delete and recreate the demo companies
 """
+from __future__ import annotations
+
 import argparse
 import random
-import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -32,7 +33,7 @@ random.seed(42)
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _ensure_rbac(db: Session) -> None:

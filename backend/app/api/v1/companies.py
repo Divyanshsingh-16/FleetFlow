@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 import uuid
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_context, require_company, require_superadmin
+from app.api.deps import require_company, require_superadmin
 from app.core.context import RequestContext
 from app.core.database import get_db
 from app.core.pagination import Page, PageParams
