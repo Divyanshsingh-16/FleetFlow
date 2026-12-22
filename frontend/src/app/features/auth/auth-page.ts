@@ -96,7 +96,7 @@ export class AuthPageComponent {
         this.auth.login(value.email, value.password).subscribe({
           next: () => {
             this.loading.set(false);
-            const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/dashboard';
+            const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? this.auth.homeRoute();
             void this.router.navigateByUrl(returnUrl);
           },
           error: onError,
@@ -113,7 +113,7 @@ export class AuthPageComponent {
           .subscribe({
             next: () => {
               this.loading.set(false);
-              void this.router.navigateByUrl('/dashboard');
+              void this.router.navigateByUrl(this.auth.homeRoute());
             },
             error: onError,
           });

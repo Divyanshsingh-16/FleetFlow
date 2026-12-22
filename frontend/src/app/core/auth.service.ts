@@ -55,6 +55,14 @@ export class AuthService {
     return this.isSuperadmin() || roles.some((r) => this.roles().includes(r));
   }
 
+  /** First route this user is allowed to work in. */
+  homeRoute(): string {
+    if (this.can('analytics:read')) return '/dashboard';
+    if (this.can('trips:read_own')) return '/driver/trips';
+    if (this.can('shipments:read_own')) return '/customer/shipments';
+    return '/account';
+  }
+
   private storeTokens(pair: TokenPair): void {
     this._token.set(pair.access_token);
     sessionStorage.setItem(TOKEN_KEY, pair.access_token);

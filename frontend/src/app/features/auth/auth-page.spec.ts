@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
 
 describe('AuthPageComponent (login form validation)', () => {
-  const auth = { login: vi.fn(() => of({})), registerCompany: vi.fn(), forgotPassword: vi.fn(), resetPassword: vi.fn(), activate: vi.fn() };
+  const auth = { login: vi.fn(() => of({})), registerCompany: vi.fn(), forgotPassword: vi.fn(), resetPassword: vi.fn(), activate: vi.fn(), homeRoute: vi.fn(() => '/dashboard') };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
