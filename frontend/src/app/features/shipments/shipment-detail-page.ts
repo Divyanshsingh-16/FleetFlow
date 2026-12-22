@@ -11,6 +11,7 @@ import { DeliveryProof, Shipment, ShipmentTimeline } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { EmptyStateComponent } from '../../shared/empty-state';
 import { MapComponent } from '../../shared/map';
+import { SignaturePadComponent } from '../../shared/signature-pad';
 import { PageHeaderComponent } from '../../shared/page-header';
 import { StatusBadgeComponent } from '../../shared/status-badge';
 import { MapMarker } from '../../core/map-provider';
@@ -28,7 +29,7 @@ const TRANSITIONS: Record<string, string[]> = {
 
 @Component({
   selector: 'app-shipment-detail-page',
-  imports: [ReactiveFormsModule, MatDialogModule, RouterLink, DatePipe, TitleCasePipe, MapComponent, PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent],
+  imports: [ReactiveFormsModule, MatDialogModule, RouterLink, DatePipe, TitleCasePipe, MapComponent, SignaturePadComponent, PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent],
   templateUrl: './shipment-detail-page.html',
 })
 export class ShipmentDetailPageComponent implements OnInit, AfterViewInit {
@@ -42,7 +43,6 @@ export class ShipmentDetailPageComponent implements OnInit, AfterViewInit {
   readonly auth = inject(AuthService);
 
   @ViewChild('proofDialog') proofTemplate!: TemplateRef<unknown>;
-  @ViewChild('signatureCanvas') signatureCanvas?: ElementRef<HTMLCanvasElement>;
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
   readonly timeline = signal<ShipmentTimeline | null>(null);
@@ -50,8 +50,7 @@ export class ShipmentDetailPageComponent implements OnInit, AfterViewInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly selectedPhoto = signal<File | null>(null);
-  private hasSignature = false;
-  private drawing = false;
+  readonly signature = signal<string | null>(null);
 
   readonly proofForm = this.fb.nonNullable.group({
     receiver_name: ['', Validators.required],
@@ -143,52 +142,12 @@ export class ShipmentDetailPageComponent implements OnInit, AfterViewInit {
   openProof(): void {
     this.proofForm.reset({});
     this.selectedPhoto.set(null);
-    this.hasSignature = false;
-    this.dialog.open(this.proofTemplate, { width: '620px', maxWidth: '95vw' }).afterOpened().subscribe(() => {
-      setTimeout(() => this.initCanvas());
-    });
+    this.signature.set(null);
+    this.dialog.open(this.proofTemplate, { width: '620px', maxWidth: '95vw' });
   }
 
-  private initCanvas(): void {
-    const canvas = this.signatureCanvas?.nativeElement;
-    if (!canvas) return;
-    canvas.width = canvas.offsetWidth;
-    canvas.height = 160;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#0f2a4a';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    const pos = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    };
-    canvas.addEventListener('pointerdown', (event) => {
-      this.drawing = true;
-      this.hasSignature = true;
-      const p = pos(event);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    });
-    canvas.addEventListener('pointermove', (event) => {
-      if (!this.drawing) return;
-      const p = pos(event);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-    canvas.addEventListener('pointerup', () => (this.drawing = false));
-    canvas.addEventListener('pointerleave', () => (this.drawing = false));
-  }
-
-  clearSignature(): void {
-    const canvas = this.signatureCanvas?.nativeElement;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    this.hasSignature = false;
+  onSignature(value: string | null): void {
+    this.signature.set(value);
   }
 
   onPhoto(event: Event): void {
@@ -200,7 +159,7 @@ export class ShipmentDetailPageComponent implements OnInit, AfterViewInit {
       this.proofForm.markAllAsTouched();
       return;
     }
-    const signature = this.hasSignature ? this.signatureCanvas?.nativeElement.toDataURL('image/png') : null;
+    const signature = this.signature();
     if (!signature && !this.selectedPhoto()) {
       this.toast.error('Capture a photo or a receiver signature');
       return;
